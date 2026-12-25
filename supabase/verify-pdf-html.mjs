@@ -56,6 +56,7 @@ try {
   const statementSrc = read('src/lib/customer-statement.ts')
   const financialSrc = read('src/lib/financial-report.ts')
   const reportsIndexSrc = read('src/app/(admin)/reports/index.tsx')
+  const orderSnapshotMigration = read('supabase/migrations/20261225000000_preserve_product_discount_in_order_items.sql')
 
   ok('customer statement uses the stored charged total',
     /const orderTotal = Number\(order\.total \?\? 0\)/.test(statementSrc) &&
@@ -65,6 +66,10 @@ try {
     !/orderTotal = \(order\.items \|\| \[\]\)\.reduce/.test(financialSrc))
   ok('yearly breakdown uses the stored charged total',
     /const orderTotal = Number\(o\.total \?\? 0\)/.test(reportsIndexSrc))
+  ok('new orders preserve the exact original unit price',
+    /original_unit_price = coalesce\(v_product\.original_price, v_product\.price\)/.test(orderSnapshotMigration))
+  ok('new orders preserve product discount percentages',
+    /discount_percent = coalesce\(v_product\.discount_percent, 0\)/.test(orderSnapshotMigration))
 
   // Load the pure builders with their pure dependencies.
   const config = await loadTsModule(join(root, 'src/constants/config.ts'))
@@ -96,6 +101,17 @@ try {
   ok('a 100% discount never prints Infinity', !html(discounted).includes('Infinity'))
   ok('an order-level discount is shown in the totals', html(discounted).includes('Discount'))
 
+  const fullyDiscounted = invoice.buildInvoiceHtml(mkOrder({
+    subtotal: 0, discount: 0, deliveryFee: 0, total: 0,
+    items: [{
+      id: 'i3', productId: 'p3', productName: 'Free sample',
+      quantity: 1, unitPrice: 0, originalUnitPrice: 450,
+      discountPercent: 100, total: 0,
+    }],
+  }))
+  ok('a 100% discount prints the exact original price snapshot',
+    html(fullyDiscounted).includes('450.00 TK'))
+
   const multiQuantity = invoice.buildInvoiceHtml(mkOrder({
     subtotal: 166,
     discount: 0,
@@ -103,7 +119,7 @@ try {
     total: 166,
     items: [{
       id: 'i2', productId: 'p2', productName: 'Voligel',
-      quantity: 2, unitPrice: 83, discountPercent: 17, total: 166,
+      quantity: 2, unitPrice: 83, originalUnitPrice: 100, discountPercent: 17, total: 166,
     }],
   }))
   const multiHtml = html(multiQuantity)
