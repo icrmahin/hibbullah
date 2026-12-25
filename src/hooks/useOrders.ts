@@ -14,19 +14,24 @@ export function useOrders() {
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const loadingMoreRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const loadOrders = useCallback(async () => {
+    const requestId = ++requestIdRef.current
     setLoading(true)
     setError(null)
     loadingMoreRef.current = false
     try {
       const data = await fetchOrders({ limit: ORDERS_PAGE_SIZE, offset: 0 })
+      if (requestId !== requestIdRef.current) return
       setOrders(data)
       setHasMore(data.length === ORDERS_PAGE_SIZE)
     } catch (err) {
-      setError(normalizeError(err).message)
+      if (requestId === requestIdRef.current) {
+        setError(normalizeError(err).message)
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }, [])
 
@@ -36,6 +41,7 @@ export function useOrders() {
 
   const loadMore = useCallback(async () => {
     if (!hasMore || loadingMoreRef.current) return
+    const requestId = requestIdRef.current
     loadingMoreRef.current = true
     setLoadingMore(true)
     try {
@@ -43,13 +49,18 @@ export function useOrders() {
         limit: ORDERS_PAGE_SIZE,
         offset: orders.length,
       })
+      if (requestId !== requestIdRef.current) return
       setOrders((current) => [...current, ...nextPage])
       setHasMore(nextPage.length === ORDERS_PAGE_SIZE)
     } catch (err) {
-      setError(normalizeError(err).message)
+      if (requestId === requestIdRef.current) {
+        setError(normalizeError(err).message)
+      }
     } finally {
-      loadingMoreRef.current = false
-      setLoadingMore(false)
+      if (requestId === requestIdRef.current) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
     }
   }, [hasMore, orders.length])
 
