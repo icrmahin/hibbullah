@@ -9,9 +9,9 @@ type CardProps = ViewProps & {
 };
 
 /**
- * One flat surface: 6px rectangle, 1px hairline, page-to-card lightness step.
+ * One flat, borderless surface: the page-to-card lightness step provides separation.
  * A pressable card uses the same surface as its interactive container, so it
- * never draws a second border around a bordered child.
+ * never draws a second edge around a bordered child.
  */
 export default function Card({
   onPress,
