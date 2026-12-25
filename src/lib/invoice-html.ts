@@ -120,7 +120,7 @@ export function buildInvoiceHtml(order: Order): string {
       // Discount Price is the discounted unit price; Final Price is the
       // actual line amount (unit price × quantity), as shown in the approved
       // customer reference. The persisted line total is the historical source.
-      discountPrice: money(finalUnit),
+      discountPrice: discountPercent > 0 ? money(finalUnit) : '—',
       finalPrice: money(Number(item.total ?? lineFinal)),
       lineFinal: money(Number(item.total ?? lineFinal)),
     };
