@@ -213,6 +213,7 @@ try {
   console.log('\n=== localized money input ===')
   ok('dot decimals are accepted', currency.parseMoneyInput('120.50') === 120.5)
   ok('comma decimals are accepted', currency.parseMoneyInput('120,50') === 120.5)
+  ok('fraction-only decimals are accepted', currency.parseMoneyInput('.50') === 0.5)
   ok('Bangla numerals are accepted', currency.parseMoneyInput('১২৩.৫০') === 123.5)
   ok('grouped thousands with decimals are accepted', currency.parseMoneyInput('1,234.50') === 1234.5)
   ok('more than two decimal places are rejected', currency.parseMoneyInput('120.555') === null)
