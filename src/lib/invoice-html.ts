@@ -99,7 +99,7 @@ export function buildInvoiceHtml(order: Order): string {
       ? order.paymentMethod
           .toLowerCase()
           .replace(/_/g, ' ')
-          .replace(/\\b\\w/g, (letter) => letter.toUpperCase())
+          .replace(/\b\w/g, (letter) => letter.toUpperCase())
       : '—',
   );
 
