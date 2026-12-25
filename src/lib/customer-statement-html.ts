@@ -89,7 +89,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
         <div class="order-meta">
           <span>${escText(formatDateTime(o.createdAt))}</span>
           <span>·</span>
-          <span>${escText(o.paymentMethod ? o.paymentMethod.toLowerCase().replace(/_/g, ' ').replace(/^\\w/, (letter) => letter.toUpperCase()) : '—')}</span>
+          <span>${escText(o.paymentMethod ? o.paymentMethod.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase()) : '—')}</span>
           <span>·</span>
           <span class="status${statusTone}">${escText(statusLabel)}</span>
         </div>
