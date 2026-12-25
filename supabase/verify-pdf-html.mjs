@@ -91,6 +91,11 @@ try {
     html(invoiceHtml).includes('Order Number:') &&
     html(invoiceHtml).includes('Order Date:') &&
     html(invoiceHtml).includes('Payment Method:'))
+  ok('invoice date and payment method use the client-facing format',
+    html(invoiceHtml).includes('September 26, 2026') &&
+    html(invoiceHtml).includes('Cash on delivery'))
+  ok('invoice column headings retain title case',
+    !/table\\.invoice-table th \\{[^}]*text-transform:\\s*uppercase/i.test(invoiceHtml))
   ok('invoice repeats its table header and keeps rows together when printed',
     invoiceHtml.includes('display: table-header-group') &&
     invoiceHtml.includes('break-inside: avoid'))
@@ -172,6 +177,13 @@ try {
     !html(salesHtml).includes('Infinity'))
   ok('sales report uses the approved TK currency code',
     summaryValue(salesHtml, 'Delivery fees')?.endsWith(' TK') === true)
+  ok('financial report repeats table headers and keeps rows together',
+    financial.buildSalesReportHtml({
+      docTitle: 'Print check',
+      reportingPeriod: 'Test',
+      asOf: '2026-10-01T00:00:00.000Z',
+      orders: [],
+    }).includes('table.financial-table thead { display: table-header-group; }'))
 
   const discountedSalesHtml = financial.buildSalesReportHtml({
     docTitle: 'Discount reconciliation',
