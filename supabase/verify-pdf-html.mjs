@@ -72,21 +72,47 @@ try {
   const invoice = await loadTsModule(join(root, 'src/lib/invoice-html.ts'))
   const statement = await loadTsModule(join(root, 'src/lib/customer-statement-html.ts'))
   const financial = await loadTsModule(join(root, 'src/lib/financial-report-html.ts'))
+  const currency = await loadTsModule(join(root, 'src/utils/currency.ts'))
 
   console.log('\n=== invoice ===')
   const invoiceHtml = invoice.buildInvoiceHtml(mkOrder())
   ok('invoice names the customer it bills', html(invoiceHtml).includes('Rahim Ahmed'))
   ok('invoice prints the delivery address', html(invoiceHtml).includes('12 Main Road, Dhaka'))
-  ok('invoice shows the stored subtotal, fee and total',
-    html(invoiceHtml).includes('900.00') &&
-    html(invoiceHtml).includes('80.00') &&
-    html(invoiceHtml).includes('980.00'))
+  ok('invoice shows subtotal, delivery fee and charged total',
+    html(invoiceHtml).includes('900.00 TK') &&
+    html(invoiceHtml).includes('80.00 TK') &&
+    html(invoiceHtml).includes('980.00 TK'))
+  ok('invoice uses the approved customer/order header labels',
+    html(invoiceHtml).includes('Order Number:') &&
+    html(invoiceHtml).includes('Order Date:') &&
+    html(invoiceHtml).includes('Payment Method:'))
+  ok('invoice repeats its table header and keeps rows together when printed',
+    invoiceHtml.includes('display: table-header-group') &&
+    invoiceHtml.includes('break-inside: avoid'))
   const discounted = invoice.buildInvoiceHtml(mkOrder({
     discount: 90,
     items: [{ id: 'i1', productId: 'p1', productName: 'Napa', quantity: 1, unitPrice: 0, discountPercent: 100, total: 0 }],
   }))
   ok('a 100% discount never prints Infinity', !html(discounted).includes('Infinity'))
   ok('an order-level discount is shown in the totals', html(discounted).includes('Discount'))
+
+  const multiQuantity = invoice.buildInvoiceHtml(mkOrder({
+    subtotal: 166,
+    discount: 0,
+    deliveryFee: 0,
+    total: 166,
+    items: [{
+      id: 'i2', productId: 'p2', productName: 'Voligel',
+      quantity: 2, unitPrice: 83, discountPercent: 17, total: 166,
+    }],
+  }))
+  const multiHtml = html(multiQuantity)
+  ok('discount price column shows the discounted unit price',
+    multiHtml.includes('<td class="price">83.00 TK</td>'))
+  ok('final price column multiplies the discounted unit price by quantity',
+    multiHtml.includes('<td class="price final">166.00 TK</td>'))
+  ok('original unit price is reconstructed with the stored discount percentage',
+    multiHtml.includes('<td class="price">100.00 TK</td>'))
 
   console.log('\n=== customer statement ===')
   const statementHtml = statement.buildCustomerStatementHtml({
@@ -100,6 +126,8 @@ try {
   ok('statement total spending uses the charged total',
     /Total order value.{0,200}980\.00/.test(html(statementHtml)) ||
     html(statementHtml).includes('980.00'))
+  ok('statement line total includes quantity',
+    html(statementHtml).includes('<td class="price final">900.00 TK</td>'))
 
   console.log('\n=== sales report ===')
   const cancelled = mkOrder({
@@ -115,7 +143,7 @@ try {
       { order: cancelled, orderTotal: 980, isDelivered: false, countsAsValue: false, statusUpper: 'CANCELLED' },
     ],
   })
-  const money = (n) => `${config.config.currencySymbol}${n.toFixed(2)}`
+  const money = (n) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TK`
   ok('sales total order value excludes cancelled orders',
     summaryValue(salesHtml, 'Total order value') === money(980))
   ok('sales delivered revenue excludes cancelled orders',
@@ -126,8 +154,15 @@ try {
     summaryValue(salesHtml, 'Discounts') === money(0))
   ok('sales figures never print Infinity',
     !html(salesHtml).includes('Infinity'))
-  ok('currency comes from app config',
-    summaryValue(salesHtml, 'Delivery fees')?.includes(config.config.currencySymbol) === true)
+  ok('sales report uses the approved TK currency code',
+    summaryValue(salesHtml, 'Delivery fees')?.endsWith(' TK') === true)
+
+  console.log('\n=== localized money input ===')
+  ok('dot decimals are accepted', currency.parseMoneyInput('120.50') === 120.5)
+  ok('comma decimals are accepted', currency.parseMoneyInput('120,50') === 120.5)
+  ok('Bangla numerals are accepted', currency.parseMoneyInput('১২৩.৫০') === 123.5)
+  ok('grouped thousands with decimals are accepted', currency.parseMoneyInput('1,234.50') === 1234.5)
+  ok('more than two decimal places are rejected', currency.parseMoneyInput('120.555') === null)
 
   console.log(`\n=== ${passed} checks passed ===`)
 } finally {
