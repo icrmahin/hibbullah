@@ -388,10 +388,11 @@ export function buildInvoiceHtml(order: Order): string {
         <span class="label">Discount</span>
         <span class="value">-${money(orderDiscount)}</span>
       </div>` : ''}
+      ${deliveryFee > 0 ? `
       <div class="totals-row delivery">
         <span class="label">Delivery fee</span>
         <span class="value">${money(deliveryFee)}</span>
-      </div>
+      </div>` : ''}
       <div class="totals-row total">
         <span class="label">Total</span>
         <span class="value">${money(orderTotal)}</span>
