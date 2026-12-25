@@ -72,7 +72,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    setIsReady(false);
+    // The splash gate is only for initial startup. A later account switch
+    // may update the theme, but must not unmount the active app tree.
     void loadStoredTheme();
     return () => { cancelled = true; };
   }, [authLoading, userId]);
