@@ -461,19 +461,19 @@ export function buildCustomerStatementHtml(params: {
 
     <div class="summary">
       <div class="summary-title">Summary</div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Total orders</span>
         <span class="value">${orderCount}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Total order value</span>
         <span class="value">${money(totalOrderValue)}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Delivered revenue</span>
         <span class="value">${money(deliveredRevenue)}</span>
       </div>
-      ${!hasOrders ? `<div class="order-summary-row"><span class="label">Note</span><span class="value" style="color:#666666;">Cancelled orders are excluded from value and revenue.</span></div>` : ''}
+      ${!hasOrders ? `<div class="summary-row"><span class="label">Note</span><span class="value" style="color:#666666;">Cancelled orders are excluded from value and revenue.</span></div>` : ''}
     </div>
   </div>
 </body>
@@ -752,27 +752,27 @@ export function buildAllCustomersHtml(params: {
 
     <div class="summary">
       <div class="summary-title">Overall Summary</div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Total customers</span>
         <span class="value">${totalCustomers}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Customers with orders</span>
         <span class="value">${customersWithOrders}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Customers without orders</span>
         <span class="value">${totalCustomers - customersWithOrders}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Total orders</span>
         <span class="value">${totalOrders}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Total order value</span>
         <span class="value">${money(totalOrderValue)}</span>
       </div>
-      <div class="order-summary-row">
+      <div class="summary-row">
         <span class="label">Delivered revenue</span>
         <span class="value">${money(deliveredRevenue)}</span>
       </div>
