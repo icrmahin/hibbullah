@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, originalUnitPrice, discountUnitPrice, esc } from './invoice-html'
+import { money, originalUnitPrice, esc } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer shape needed by the statements. */
@@ -65,7 +65,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       const quantity = Number(item.quantity || 0)
       const discountPercent = Number(item.discountPercent || 0)
       const originalUnit = originalUnitPrice(item)
-      const discountUnit = discountUnitPrice(item)
+      const lineFinal = Number(item.total ?? finalUnit * quantity)
 
       return `
     <tr>
@@ -73,8 +73,8 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       <td class="quantity">${quantity}</td>
       <td class="price">${money(originalUnit)}</td>
       <td class="price">${discountPercent ? `${discountPercent}%` : '—'}</td>
-      <td class="price">${discountPercent ? money(discountUnit) : '—'}</td>
-      <td class="price final">${money(finalUnit)}</td>
+      <td class="price">${money(finalUnit)}</td>
+      <td class="price final">${money(lineFinal)}</td>
     </tr>`
     })
     .join('')
@@ -167,7 +167,7 @@ export function buildCustomerStatementHtml(params: {
   }
   * { box-sizing: border-box; }
   body {
-    font-family: "Sora", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     font-size: 9.5px;
     color: #0a0a0a;
     margin: 0;
@@ -280,9 +280,24 @@ export function buildCustomerStatementHtml(params: {
   }
   table.order-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
-    margin: 8px 0 8px 0;
+    margin: 8px 0;
   }
+  table.order-table thead { display: table-header-group; }
+  table.order-table tr { page-break-inside: avoid; break-inside: avoid; }
+  table.order-table th:nth-child(1),
+  table.order-table td:nth-child(1) { width: 25%; }
+  table.order-table th:nth-child(2),
+  table.order-table td:nth-child(2) { width: 10%; }
+  table.order-table th:nth-child(3),
+  table.order-table td:nth-child(3) { width: 15%; }
+  table.order-table th:nth-child(4),
+  table.order-table td:nth-child(4) { width: 14%; }
+  table.order-table th:nth-child(5),
+  table.order-table td:nth-child(5) { width: 18%; }
+  table.order-table th:nth-child(6),
+  table.order-table td:nth-child(6) { width: 18%; }
   table.order-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -298,10 +313,11 @@ export function buildCustomerStatementHtml(params: {
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.order-table th.quantity,
-  table.order-table td.quantity,
+  table.order-table td.quantity { text-align: center; }
   table.order-table th.price,
   table.order-table td.price {
     text-align: right;
+    white-space: nowrap;
   }
   table.order-table th.product,
   table.order-table td.product {
