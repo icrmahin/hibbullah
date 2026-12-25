@@ -266,9 +266,27 @@ export function buildSalesReportHtml(params: {
   }
   table.financial-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 14px;
   }
+  table.financial-table thead { display: table-header-group; }
+  table.financial-table tr { page-break-inside: avoid; break-inside: avoid; }
+  table.financial-table th:nth-child(1),
+  table.financial-table td:nth-child(1) { width: 16%; }
+  table.financial-table th:nth-child(2),
+  table.financial-table td:nth-child(2) { width: 16%; }
+  table.financial-table th:nth-child(3),
+  table.financial-table td:nth-child(3) { width: 21%; }
+  table.financial-table th:nth-child(4),
+  table.financial-table td:nth-child(4) { width: 14%; }
+  table.financial-table th:nth-child(5),
+  table.financial-table td:nth-child(5) { width: 17%; }
+  table.financial-table th:nth-child(6),
+  table.financial-table td:nth-child(6) { width: 16%; }
+  table.financial-table td.order-id,
+  table.financial-table td.order-date,
+  table.financial-table td.total { white-space: nowrap; }
   table.financial-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -276,8 +294,7 @@ export function buildSalesReportHtml(params: {
   table.financial-table th {
     font-size: 7.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
     color: #222222;
     padding: 5px 4px;
     text-align: left;
