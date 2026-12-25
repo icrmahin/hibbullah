@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,7 +17,7 @@ SplashScreen.preventAutoHideAsync();
 function SplashGate({ children, fontsReady }: { children: React.ReactNode; fontsReady: boolean }) {
   const { isReady: themeReady } = useTheme();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (fontsReady && themeReady) {
       SplashScreen.hideAsync();
     }
