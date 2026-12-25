@@ -85,10 +85,14 @@ export default function AdminReturnDetailScreen() {
     setUpdating(status);
     setActionError(null);
     try {
-      await updateReturnStatus(returnId, status);
+      // Transition from the status this screen loaded; the service refuses the
+      // write if another admin has already moved the request on.
+      await updateReturnStatus(returnId, status, item?.status);
       await load();
     } catch (e) {
       setActionError(normalizeError(e).message);
+      // Reload so a lost race shows the winning status instead of a stale one.
+      await load();
     } finally {
       setUpdating(null);
     }

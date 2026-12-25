@@ -14,11 +14,8 @@
 import { printToFileAsync } from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { buildSalesReportHtml, type SalesOrder } from './financial-report-html'
+import { A4_PRINT_SIZE } from './invoice-html'
 import type { Order } from '../types/order'
-
-/** Shared A4 print dimensions (~96dpi). */
-const PRINT_WIDTH = 794
-const PRINT_HEIGHT = 1123
 
 /**
  * Prepares stored orders into sales-report display fields.
@@ -76,8 +73,9 @@ async function renderAndShare(html: string, dialogTitle?: string): Promise<strin
   try {
     const result = await printToFileAsync({
       html,
-      width: PRINT_WIDTH,
-      height: PRINT_HEIGHT,
+      // Points at 72 ppi (see A4_PRINT_SIZE); 794x1123 would oversize the page.
+      width: A4_PRINT_SIZE.width,
+      height: A4_PRINT_SIZE.height,
     })
     fileUri = result.uri
   } catch (err) {

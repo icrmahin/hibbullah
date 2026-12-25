@@ -103,12 +103,27 @@ export async function createReturnRequests(inputs: {
   return (data || []).map((r) => mapReturnRequest(r as unknown as Parameters<typeof mapReturnRequest>[0]) as ReturnRequest)
 }
 
-export async function updateReturnStatus(returnId: string, status: 'APPROVED' | 'REJECTED' | 'PROCESSED'): Promise<void> {
+export async function updateReturnStatus(
+  returnId: string,
+  status: 'APPROVED' | 'REJECTED' | 'PROCESSED',
+  expectedStatus: ReturnRequest['status'],
+): Promise<void> {
   // `.select()` is what makes the write verifiable. Without it PostgREST answers a PATCH
   // matching no rows with the same 204 as one that matched, so an admin whose approval was
   // declined by the `using: is_admin()` policy — or whose return had been deleted in the
   // meantime — was told it worked and saw the status unchanged.
-  const { data, error } = await supabase.from('return_requests').update({ status }).eq('id', returnId).select('id')
+  //
+  // The expected-status predicate makes the transition itself conditional: APPROVED and
+  // REJECTED require the row still be PENDING, PROCESSED requires APPROVED. Without it,
+  // two admins looking at the same stale screen could both act — approve (restocking)
+  // then reject (profit reversal gone, stock back), or the reverse. The loser now
+  // matches zero rows and requireAffected surfaces that instead of a false success.
+  const { data, error } = await supabase
+    .from('return_requests')
+    .update({ status })
+    .eq('id', returnId)
+    .eq('status', expectedStatus)
+    .select('id')
   if (error) throw supabaseErrorToAppError(error)
   requireAffected(data, 'this return request')
 }

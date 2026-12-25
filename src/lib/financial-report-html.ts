@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, esc, originalUnitPrice } from './invoice-html'
+import { money, esc, discountUnitPrice } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer-sales order shape for reporting. */
@@ -34,19 +34,6 @@ export interface SalesOrder {
   countsAsValue: boolean
   /** Order status, upper-cased for grouping. */
   statusUpper: string
-}
-
-/** Discount per unit computed directly (no intermediate rounding of the original
- *  price), so the aggregate discount matches what was actually charged. The raw
- *  value is returned; rounding happens on the final aggregate. */
-function discountUnitPrice(item: {
-  unitPrice: number;
-  discountPercent: number;
-  originalUnitPrice?: number;
-}): number {
-  if (!item.discountPercent || item.discountPercent <= 0) return 0
-  const original = originalUnitPrice(item)
-  return Number(Math.max(0, original - Number(item.unitPrice || 0)).toFixed(2))
 }
 
 /** Escapes text for safe placement inside HTML text nodes. */
@@ -174,14 +161,14 @@ export function buildSalesReportHtml(params: {
     @bottom-center {
       content: "Page " counter(page) " of " counter(pages);
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      font-size: 7px;
+      font-size: 8pt;
       color: #777777;
     }
   }
   * { box-sizing: border-box; }
   body {
     font-family: "Sora", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 9.5px;
+    font-size: 10pt;
     color: #0a0a0a;
     margin: 0;
     padding: 0;
@@ -189,19 +176,18 @@ export function buildSalesReportHtml(params: {
   }
   .page {
     width: 210mm;
-    min-height: 297mm;
-    padding: 20mm 18mm 16mm 18mm;
+    padding: 12mm 12mm 14mm;
     background: #ffffff;
   }
   .brand {
     text-align: center;
-    font-size: 20px;
+    font-size: 18pt;
     font-weight: 700;
     letter-spacing: 1px;
     margin-bottom: 2px;
   }
   .doc-title {
-    font-size: 17px;
+    font-size: 16pt;
     font-weight: 700;
     letter-spacing: 2px;
     text-align: center;
@@ -209,25 +195,25 @@ export function buildSalesReportHtml(params: {
   }
   .doc-subtitle {
     text-align: center;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #666666;
     margin-bottom: 14px;
   }
   .generated-at {
     text-align: right;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #777777;
     margin-bottom: 12px;
   }
   .reporting-period {
     text-align: center;
-    font-size: 8.5px;
+    font-size: 9.5pt;
     font-weight: 700;
     color: #333333;
     margin-bottom: 14px;
   }
   .section-title {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 1px;
     color: #444444;
@@ -254,7 +240,7 @@ export function buildSalesReportHtml(params: {
     background: #f5f5f5;
   }
   .summary-label {
-    font-size: 7px;
+    font-size: 8pt;
     font-weight: 700;
     letter-spacing: 0.5px;
     color: #444444;
@@ -262,7 +248,7 @@ export function buildSalesReportHtml(params: {
     margin: 0 0 2px 0;
   }
   .summary-value {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     color: #0a0a0a;
     font-variant-numeric: tabular-nums;
@@ -277,26 +263,28 @@ export function buildSalesReportHtml(params: {
   table.financial-table thead { display: table-header-group; }
   table.financial-table tr { page-break-inside: avoid; break-inside: avoid; }
   table.financial-table th:nth-child(1),
-  table.financial-table td:nth-child(1) { width: 16%; }
+  table.financial-table td:nth-child(1) { width: 15%; }
   table.financial-table th:nth-child(2),
-  table.financial-table td:nth-child(2) { width: 16%; }
+  table.financial-table td:nth-child(2) { width: 17%; }
   table.financial-table th:nth-child(3),
-  table.financial-table td:nth-child(3) { width: 21%; }
+  table.financial-table td:nth-child(3) { width: 22%; }
   table.financial-table th:nth-child(4),
   table.financial-table td:nth-child(4) { width: 14%; }
   table.financial-table th:nth-child(5),
-  table.financial-table td:nth-child(5) { width: 17%; }
+  table.financial-table td:nth-child(5) { width: 16%; }
   table.financial-table th:nth-child(6),
   table.financial-table td:nth-child(6) { width: 16%; }
+  /* Dates and customer names may wrap; identifiers and money may not. */
   table.financial-table td.order-id,
-  table.financial-table td.order-date,
   table.financial-table td.total { white-space: nowrap; }
+  table.financial-table td.customer,
+  table.financial-table td.order-date { overflow-wrap: break-word; }
   table.financial-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.financial-table th {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     letter-spacing: 0;
     color: #222222;
@@ -315,7 +303,7 @@ export function buildSalesReportHtml(params: {
     border-bottom: none;
   }
   table.financial-table td {
-    font-size: 8.5px;
+    font-size: 9.5pt;
     padding: 4px 4px;
     vertical-align: top;
   }
@@ -323,7 +311,7 @@ export function buildSalesReportHtml(params: {
     background: #fafafa;
   }
   .status-badge {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 3px;
@@ -340,7 +328,7 @@ export function buildSalesReportHtml(params: {
   }
   .empty {
     text-align: center;
-    font-size: 10px;
+    font-size: 10.5pt;
     color: #666666;
     padding: 30px 0;
   }
@@ -348,7 +336,7 @@ export function buildSalesReportHtml(params: {
     margin-top: 4px;
   }
   .note {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #666666;
     margin-top: 8px;
     font-style: italic;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/utils/navigation';
@@ -36,6 +36,10 @@ export default function CustomerOrderDetailScreen() {
   const [showReturn, setShowReturn] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [returnSubmitting, setReturnSubmitting] = useState(false);
+  // Synchronous double-tap lock (state alone lags a frame, as in checkout):
+  // a second submit while one is in flight is dropped here, and the
+  // server-side insert validation caps quantities as the backstop.
+  const returnSubmittingRef = useRef(false);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [returnSuccess, setReturnSuccess] = useState(false);
   const [submittedReturnCount, setSubmittedReturnCount] = useState(0);
@@ -77,6 +81,7 @@ export default function CustomerOrderDetailScreen() {
   };
 
   const handleReturn = async () => {
+    if (returnSubmittingRef.current) return;
     setReturnError(null);
     if (!returnReason.trim()) {
       setReturnError('Please enter a reason for the return.');
@@ -91,6 +96,7 @@ export default function CustomerOrderDetailScreen() {
       setReturnError('Select at least one item to return.');
       return;
     }
+    returnSubmittingRef.current = true;
     setReturnSubmitting(true);
     try {
       await createReturnRequests({
@@ -111,6 +117,7 @@ export default function CustomerOrderDetailScreen() {
     } catch (e: any) {
       setReturnError(e.message || 'Failed to request return. Only delivered orders can be returned.');
     } finally {
+      returnSubmittingRef.current = false;
       setReturnSubmitting(false);
     }
   };

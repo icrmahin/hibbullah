@@ -15,7 +15,14 @@ export type OrderItem = {
   unitPrice: number;
   /** Original pre-discount unit price captured when the order is placed. */
   originalUnitPrice?: number;
-  discountPercent: number;
+  /**
+   * Discount percentage captured when the order is placed. Optional because
+   * rows read before the snapshot columns existed (or through a select that
+   * did not include them) genuinely do not know it; PDF builders must show
+   * "unknown" for those instead of inventing a zero discount. A stored `0`
+   * is a real zero discount and renders as `0%`.
+   */
+  discountPercent?: number;
   total: number;
 };
 

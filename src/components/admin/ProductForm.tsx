@@ -24,14 +24,20 @@ import Chip from "../common/Chip";
 import ImageUpload from "../common/ImageUpload";
 import Input from "../common/Input";
 
-export type ProductFormInput = ProductUpdate & {
+export type ProductFormInput = Omit<ProductUpdate, "stock"> & {
   id?: string;
   name: string;
   companyName: string;
   categoryId: string | null;
   description: string;
   price: number;
-  stock: number;
+  /**
+   * Optional because an edit that did not touch the stock field must leave
+   * stock alone. `updateProduct` treats a defined stock as a target total
+   * and redistributes batches to reach it, so re-sending the value loaded
+   * with the form would silently undo sales/restocks that happened since.
+   */
+  stock?: number;
   unit: string;
   isActive: boolean;
 };
@@ -287,9 +293,6 @@ export default function ProductForm({
     setSaving(true);
     setSubmitError(null);
     try {
-      const untouchedStock =
-        isEditing && !touched.stock ? product?.stock : undefined;
-
       const percent = discountValue;
 
       // Resolve category: use an explicitly selected category, otherwise find or
@@ -314,7 +317,6 @@ export default function ProductForm({
         description: description.trim(),
         price:
           percent > 0 ? getSalePrice(customerPrice, percent) : customerPrice,
-        stock: untouchedStock ?? Number(stock),
         lowStockThreshold: Number(lowStockThreshold),
         unit: unit.trim() || "pack",
         primaryImage,
@@ -327,6 +329,7 @@ export default function ProductForm({
 
       if (!isEditing) payload.id = productId;
 
+      if (!isEditing || touched.stock) payload.stock = Number(stock);
       if (!isEditing || touched.costPrice)
         payload.costPrice = costPrice ? (parseMoneyInput(costPrice) ?? null) : null;
       if (!isEditing || touched.expiryDate)

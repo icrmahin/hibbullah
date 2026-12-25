@@ -163,7 +163,15 @@ export function mapOrder(db: DbOrderRow | null | undefined): Order | null | unde
           : r.originalUnitPrice != null
             ? Number(r.originalUnitPrice)
             : undefined,
-      discountPercent: Number(r.discount_percent ?? r.discountPercent ?? 0),
+      // Preserve a genuinely missing discount instead of substituting 0:
+      // the PDF layer distinguishes a stored 0% (no discount) from "the
+      // snapshot never captured one" (legacy rows) and must not invent data.
+      discountPercent:
+        r.discount_percent != null
+          ? Number(r.discount_percent)
+          : r.discountPercent != null
+            ? Number(r.discountPercent)
+            : undefined,
       total: Number(r.total ?? 0),
     }
   })
