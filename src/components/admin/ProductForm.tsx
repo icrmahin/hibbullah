@@ -15,7 +15,7 @@ import { useCompanies, useCategories } from "../../hooks/useProducts";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import type { ProductUpdate } from "../../services/products";
 import type { Product } from "../../types/product";
-import { getSalePrice } from "../../utils/currency";
+import { getSalePrice, parseMoneyInput } from "../../utils/currency";
 import { hapticError, hapticSelect, hapticSuccess } from "../../utils/haptics";
 import { randomUuid } from "../../utils/uuid";
 import { isEmpty, parseDiscountPercent } from "../../utils/validation";
@@ -201,26 +201,26 @@ export default function ProductForm({
 
   const parsedDiscount = parseDiscountPercent(discountPercent);
   const discountValue = parsedDiscount.ok ? parsedDiscount.percent : 0;
-  const customerPrice = Number(price);
+  const customerPrice = parseMoneyInput(price) ?? 0;
 
   const validate = useMemo(() => {
     const next: Record<string, string> = {};
 
     if (isEmpty(name)) next.name = "Write the medicine name.";
 
-    const priceNum = Number(price);
+    const priceNum = parseMoneyInput(price);
     if (isEmpty(price)) next.price = "Write the selling price.";
-    else if (Number.isNaN(priceNum) || priceNum <= 0)
-      next.price = "Write a valid price.";
+    else if (priceNum === null || priceNum <= 0)
+      next.price = "Enter a valid price with up to two decimal places.";
 
     const discount = parseDiscountPercent(discountPercent);
     if (!discount.ok) next.discountPercent = discount.message;
 
-    const costNum = costPrice ? Number(costPrice) : NaN;
+    const costNum = costPrice ? parseMoneyInput(costPrice) : null;
     if (costPrice) {
-      if (Number.isNaN(costNum) || costNum < 0)
-        next.costPrice = "Enter a valid cost price.";
-      else if (!isEmpty(price) && !Number.isNaN(priceNum) && costNum > priceNum)
+      if (costNum === null || costNum < 0)
+        next.costPrice = "Enter a valid cost price with up to two decimal places.";
+      else if (priceNum !== null && costNum > priceNum)
         next.costPrice =
           "That is more than the customer price, so check the two numbers.";
     }
@@ -324,7 +324,7 @@ export default function ProductForm({
       if (!isEditing) payload.id = productId;
 
       if (!isEditing || touched.costPrice)
-        payload.costPrice = costPrice ? Number(costPrice) : null;
+        payload.costPrice = costPrice ? (parseMoneyInput(costPrice) ?? null) : null;
       if (!isEditing || touched.expiryDate)
         payload.expiryDate = expiryDate.trim() || null;
 
