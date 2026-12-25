@@ -195,6 +195,7 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
   const [total, setTotal] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const loadingMoreRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const filtersKey = JSON.stringify(filters ?? {})
   const parsedFilters = useMemo(() => JSON.parse(filtersKey) as typeof filters, [filtersKey])
@@ -202,22 +203,26 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
   filtersRef.current = parsedFilters
 
   const loadOrders = useCallback(async () => {
+    const requestId = ++requestIdRef.current
+    loadingMoreRef.current = false
     setLoading(true)
     setError(null)
-    loadingMoreRef.current = false
     try {
       const result = await fetchAdminOrders({
         ...filtersRef.current,
         limit: ADMIN_ORDERS_PAGE_SIZE,
         offset: 0,
       })
+      if (requestId !== requestIdRef.current) return
       setData(result.data)
       setTotal(result.total)
       setHasMore(result.data.length < result.total)
     } catch (err) {
-      setError(normalizeError(err).message)
+      if (requestId === requestIdRef.current) {
+        setError(normalizeError(err).message)
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }, [])
 
@@ -226,7 +231,8 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
   }, [filtersKey, loadOrders])
 
   const loadMore = useCallback(async () => {
-    if (!hasMore || loadingMoreRef.current) return
+    if (!hasMore || loadingMoreRef.current || loading) return
+    const requestId = requestIdRef.current
     loadingMoreRef.current = true
     setLoadingMore(true)
     try {
@@ -235,16 +241,21 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
         limit: ADMIN_ORDERS_PAGE_SIZE,
         offset: data.length,
       })
+      if (requestId !== requestIdRef.current) return
       setData((current) => [...current, ...result.data])
       setTotal(result.total)
       setHasMore(data.length + result.data.length < result.total)
     } catch (err) {
-      setError(normalizeError(err).message)
+      if (requestId === requestIdRef.current) {
+        setError(normalizeError(err).message)
+      }
     } finally {
-      loadingMoreRef.current = false
-      setLoadingMore(false)
+      if (requestId === requestIdRef.current) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
     }
-  }, [data.length, hasMore])
+  }, [data.length, hasMore, loading])
 
   const reload = useCallback(() => loadOrders(), [loadOrders])
 
