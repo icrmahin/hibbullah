@@ -13,6 +13,8 @@ export type OrderItem = {
   productName: string;
   quantity: number;
   unitPrice: number;
+  /** Original pre-discount unit price captured when the order is placed. */
+  originalUnitPrice?: number;
   discountPercent: number;
   total: number;
 };
