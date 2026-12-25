@@ -79,7 +79,9 @@ export function parseMoneyInput(input: string): number | null {
     }
   }
 
+  if (normalized.startsWith(".")) normalized = `0${normalized}`;
   if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
   const value = Number(normalized);
-  return Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
+  if (!Number.isFinite(value) || value > 9_999_999_999.99) return null;
+  return Math.round(value * 100) / 100;
 }
