@@ -73,7 +73,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       <td class="quantity">${quantity}</td>
       <td class="price">${money(originalUnit)}</td>
       <td class="price">${discountPercent ? `${discountPercent}%` : '—'}</td>
-      <td class="price">${money(finalUnit)}</td>
+      <td class="price">${discountPercent > 0 ? money(finalUnit) : '—'}</td>
       <td class="price final">${money(lineFinal)}</td>
     </tr>`
     })
