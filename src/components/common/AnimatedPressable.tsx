@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
@@ -44,6 +45,7 @@ export default function AnimatedPressable({
   ...props
 }: AnimatedPressableProps) {
   const colors = useThemeColors();
+  const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -51,7 +53,7 @@ export default function AnimatedPressable({
   }));
 
   const handlePressIn: NonNullable<PressableProps["onPressIn"]> = (event) => {
-    if (!disabled) {
+    if (!disabled && !reduceMotion) {
       scale.value = withSpring(SCALE[compression], {
         damping: 20,
         stiffness: 300,
@@ -62,11 +64,13 @@ export default function AnimatedPressable({
   };
 
   const handlePressOut: NonNullable<PressableProps["onPressOut"]> = (event) => {
-    scale.value = withSpring(1, {
-      damping: 20,
-      stiffness: 300,
-      mass: 0.8,
-    });
+    scale.value = reduceMotion
+      ? 1
+      : withSpring(1, {
+          damping: 20,
+          stiffness: 300,
+          mass: 0.8,
+        });
     onPressOut?.(event);
   };
 
