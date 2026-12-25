@@ -21,7 +21,7 @@
  */
 
 import { config } from '../constants/config'
-import { formatDateTime } from '../utils/date'
+import { toDate } from '../utils/date'
 import type { Order } from '../types/order'
 
 /** Two-decimal money formatting used inside the invoice PDF. */
@@ -84,8 +84,24 @@ export function buildInvoiceHtml(order: Order): string {
   const businessName = esc(config.appName);
 
   const orderNumber = esc(order.orderNumber || '—');
-  const orderDate = esc(order.createdAt ? formatDateTime(order.createdAt) : '—');
-  const paymentMethod = esc(order.paymentMethod ? order.paymentMethod.replace(/_/g, ' ') : '—');
+  const parsedOrderDate = order.createdAt ? toDate(order.createdAt) : null;
+  const orderDate = esc(
+    parsedOrderDate
+      ? new Intl.DateTimeFormat('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        }).format(parsedOrderDate)
+      : '—',
+  );
+  const paymentMethod = esc(
+    order.paymentMethod
+      ? order.paymentMethod
+          .toLowerCase()
+          .replace(/_/g, ' ')
+          .replace(/\\b\\w/g, (letter) => letter.toUpperCase())
+      : '—',
+  );
 
   // Per-line computations from the stored snapshot. The displayed Subtotal uses the
   // order's stored subtotal (source of truth); per-row figures are computed from the
@@ -255,8 +271,7 @@ export function buildInvoiceHtml(order: Order): string {
   table.invoice-table th {
     font-size: 7.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
     color: #222222;
     padding: 6px 4px;
     text-align: left;
