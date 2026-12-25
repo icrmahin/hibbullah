@@ -94,13 +94,11 @@ export function buildInvoiceHtml(order: Order): string {
         }).format(parsedOrderDate)
       : '—',
   );
+  const paymentLabel = order.paymentMethod
+    ? order.paymentMethod.toLowerCase().replace(/_/g, ' ')
+    : '—';
   const paymentMethod = esc(
-    order.paymentMethod
-      ? order.paymentMethod
-          .toLowerCase()
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (letter) => letter.toUpperCase())
-      : '—',
+    paymentLabel.charAt(0).toUpperCase() + paymentLabel.slice(1),
   );
 
   // Per-line computations from the stored snapshot. The displayed Subtotal uses the
