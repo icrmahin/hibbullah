@@ -26,7 +26,6 @@ export default function Card({
     styles.card,
     {
       backgroundColor: colors.backgroundAlt,
-      borderColor: colors.borderLight,
     },
     pressed && styles.pressed,
     style,
@@ -57,7 +56,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
     padding: spacing.lg,
-    borderWidth: 1,
   },
   pressable: {
     overflow: "hidden",
