@@ -95,7 +95,7 @@ try {
     html(invoiceHtml).includes('September 26, 2026') &&
     html(invoiceHtml).includes('Cash on delivery'))
   ok('invoice column headings retain title case',
-    !/table\\.invoice-table th \\{[^}]*text-transform:\\s*uppercase/i.test(invoiceHtml))
+    !/table\.invoice-table th \{[^}]*text-transform:\s*uppercase/i.test(invoiceHtml))
   ok('invoice repeats its table header and keeps rows together when printed',
     invoiceHtml.includes('display: table-header-group') &&
     invoiceHtml.includes('break-inside: avoid'))
