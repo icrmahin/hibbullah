@@ -51,6 +51,7 @@ function OrderRow({ order }: { order: Order }) {
 }
 
 export default function AdminOrdersScreen() {
+  const bottomInset = useBottomInset();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   useEffect(() => {
