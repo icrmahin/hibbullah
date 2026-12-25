@@ -389,15 +389,29 @@ export async function fetchAdminProducts(
   }
 }
 
-export async function fetchAdminOrders(filters?: { status?: string; limit?: number; offset?: number }): Promise<{ data: Order[]; total: number }> {
+export async function fetchAdminOrders(filters?: {
+  status?: string;
+  query?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{ data: Order[]; total: number }> {
   let query = supabase
     .from('orders')
     .select('*, order_items(*)', { count: 'exact' })
     .order('created_at', { ascending: false })
 
   if (filters?.status) query = query.eq('status', filters.status)
-  if (filters?.limit) query = query.limit(filters.limit)
-  if (filters?.offset) query = query.range(filters.offset, filters.offset + (filters.limit || 20) - 1)
+  const term = (filters?.query ?? '')
+    .trim()
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+  if (term) {
+    query = query.or(`order_number.ilike.%${term}%,customer_name.ilike.%${term}%`)
+  }
+  if (filters?.limit) {
+    const offset = Math.max(0, filters.offset ?? 0)
+    query = query.range(offset, offset + filters.limit - 1)
+  }
 
   const { data, error, count } = await query
   if (error) throw error
