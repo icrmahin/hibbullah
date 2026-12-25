@@ -173,7 +173,7 @@ export function buildInvoiceHtml(order: Order): string {
   .page {
     width: 210mm;
     min-height: 297mm;
-    padding: 18mm 18mm 16mm;
+    padding: 8mm 18mm 16mm;
     background: #ffffff;
   }
   .brand {
