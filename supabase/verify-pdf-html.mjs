@@ -92,7 +92,7 @@ try {
     html(invoiceHtml).includes('Order Date:') &&
     html(invoiceHtml).includes('Payment Method:'))
   ok('invoice date and payment method use the client-facing format',
-    html(invoiceHtml).includes('September 26, 2026') &&
+    html(invoiceHtml).includes('September 27, 2026') &&
     html(invoiceHtml).includes('Cash on delivery'))
   ok('invoice column headings retain title case',
     !/table\.invoice-table th \{[^}]*text-transform:\s*uppercase/i.test(invoiceHtml))
