@@ -14,11 +14,11 @@ export const fontFamily = {
   pjsSemiBold: "PlusJakartaSans_600SemiBold",
   pjsBold: "PlusJakartaSans_700Bold",
 
-  // Legacy aliases (backward compat — maps to Sora)
-  regular: "Sora_400Regular",
-  medium: "Sora_500Medium",
-  semiBold: "Sora_600SemiBold",
-  bold: "Sora_700Bold",
+  // Legacy aliases stay compatible but map to the operational body family.
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semiBold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
 } as const;
 
 // ─── Type scale ──────────────────────────────────────────
