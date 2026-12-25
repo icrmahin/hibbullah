@@ -13,8 +13,10 @@ export async function fetchOrders(options?: { limit?: number; offset?: number })
     .select('*, order_items(*)', { count: 'exact' })
     .order('created_at', { ascending: false })
 
-  if (options?.limit) query = query.limit(options.limit)
-  if (options?.offset !== undefined && options?.limit) query = query.range(options.offset, options.offset + options.limit - 1)
+  if (options?.limit) {
+    const offset = Math.max(0, options.offset ?? 0);
+    query = query.range(offset, offset + options.limit - 1);
+  }
 
   const { data, error } = await query
 
