@@ -173,6 +173,31 @@ try {
   ok('sales report uses the approved TK currency code',
     summaryValue(salesHtml, 'Delivery fees')?.endsWith(' TK') === true)
 
+  const discountedSalesHtml = financial.buildSalesReportHtml({
+    docTitle: 'Discount reconciliation',
+    reportingPeriod: 'Test',
+    asOf: '2026-10-01T00:00:00.000Z',
+    orders: [{
+      order: mkOrder({
+        subtotal: 166,
+        discount: 0,
+        deliveryFee: 0,
+        total: 166,
+        items: [{
+          id: 'i3', productId: 'p3', productName: 'Voligel',
+          quantity: 2, unitPrice: 83, originalUnitPrice: 100,
+          discountPercent: 17, total: 166,
+        }],
+      }),
+      orderTotal: 166,
+      isDelivered: true,
+      countsAsValue: true,
+      statusUpper: 'DELIVERED',
+    }],
+  })
+  ok('sales report discounts use exact stored original price and quantity',
+    summaryValue(discountedSalesHtml, 'Discounts') === money(34))
+
   console.log('\n=== localized money input ===')
   ok('dot decimals are accepted', currency.parseMoneyInput('120.50') === 120.5)
   ok('comma decimals are accepted', currency.parseMoneyInput('120,50') === 120.5)
