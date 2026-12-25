@@ -215,14 +215,18 @@ export default function ProductForm({
 
     const discount = parseDiscountPercent(discountPercent);
     if (!discount.ok) next.discountPercent = discount.message;
+    const effectiveCustomerPrice =
+      priceNum !== null && discount.ok && discount.percent > 0
+        ? getSalePrice(priceNum, discount.percent)
+        : priceNum;
 
     const costNum = costPrice ? parseMoneyInput(costPrice) : null;
     if (costPrice) {
       if (costNum === null || costNum < 0)
         next.costPrice = "Enter a valid cost price with up to two decimal places.";
-      else if (priceNum !== null && costNum > priceNum)
+      else if (effectiveCustomerPrice !== null && costNum > effectiveCustomerPrice)
         next.costPrice =
-          "That is more than the customer price, so check the two numbers.";
+          "That is higher than the final customer price after discount. Check both numbers.";
     }
 
     if (isEditing && !touched.stock) {
