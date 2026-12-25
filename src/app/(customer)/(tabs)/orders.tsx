@@ -28,7 +28,7 @@ export default function CustomerOrdersScreen() {
     );
   }
 
-  if (error) {
+  if (error && orders.length === 0) {
     return (
       <Screen header={<ScreenHeader title="Your Orders" />}>
         <ErrorState title="Could not load your orders" message={error} onRetry={reload} />
@@ -81,6 +81,7 @@ export default function CustomerOrdersScreen() {
         )}
         columnWrapperStyle={listColumns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
+        ListHeaderComponent={error ? <ErrorState message={error} onRetry={reload} /> : null}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? <LoadingState label="Loading more orders" /> : null}
