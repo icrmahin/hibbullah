@@ -185,11 +185,16 @@ export function useAdminProducts(filters?: AdminProductFilters) {
   return { data, loading, loadingMore, error, total, hasMore, reload, loadMore }
 }
 
-export function useAdminOrders(filters?: { status?: string; limit?: number; offset?: number }) {
+const ADMIN_ORDERS_PAGE_SIZE = 30;
+
+export function useAdminOrders(filters?: { status?: string; query?: string }) {
   const [data, setData] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [total, setTotal] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const loadingMoreRef = useRef(false)
 
   const filtersKey = JSON.stringify(filters ?? {})
   const parsedFilters = useMemo(() => JSON.parse(filtersKey) as typeof filters, [filtersKey])
@@ -199,10 +204,16 @@ export function useAdminOrders(filters?: { status?: string; limit?: number; offs
   const loadOrders = useCallback(async () => {
     setLoading(true)
     setError(null)
+    loadingMoreRef.current = false
     try {
-      const result = await fetchAdminOrders(filtersRef.current)
+      const result = await fetchAdminOrders({
+        ...filtersRef.current,
+        limit: ADMIN_ORDERS_PAGE_SIZE,
+        offset: 0,
+      })
       setData(result.data)
       setTotal(result.total)
+      setHasMore(result.data.length < result.total)
     } catch (err) {
       setError(normalizeError(err).message)
     } finally {
@@ -211,8 +222,29 @@ export function useAdminOrders(filters?: { status?: string; limit?: number; offs
   }, [])
 
   useEffect(() => {
-    loadOrders()
+    void loadOrders()
   }, [filtersKey, loadOrders])
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || loadingMoreRef.current) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    try {
+      const result = await fetchAdminOrders({
+        ...filtersRef.current,
+        limit: ADMIN_ORDERS_PAGE_SIZE,
+        offset: data.length,
+      })
+      setData((current) => [...current, ...result.data])
+      setTotal(result.total)
+      setHasMore(data.length + result.data.length < result.total)
+    } catch (err) {
+      setError(normalizeError(err).message)
+    } finally {
+      loadingMoreRef.current = false
+      setLoadingMore(false)
+    }
+  }, [data.length, hasMore])
 
   const reload = useCallback(() => loadOrders(), [loadOrders])
 
@@ -221,7 +253,7 @@ export function useAdminOrders(filters?: { status?: string; limit?: number; offs
     await loadOrders()
   }, [loadOrders])
 
-  return { data, loading, error, total, reload, updateStatus }
+  return { data, loading, loadingMore, error, total, hasMore, reload, loadMore, updateStatus }
 }
 
 export function useAdminInventory() {
