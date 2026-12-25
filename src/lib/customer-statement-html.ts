@@ -109,9 +109,25 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
           ${rowsHtml}
         </tbody>
       </table>
-      <div class="order-total">
-        <span class="label">Order total</span>
-        <span class="value">${money(order.orderTotal)}</span>
+      <div class="order-summary">
+        <div class="summary-row">
+          <span class="label">Subtotal</span>
+          <span class="value">${money(Number(o.subtotal || 0))}</span>
+        </div>
+        ${Number(o.discount || 0) > 0 ? `
+        <div class="summary-row">
+          <span class="label">Order discount</span>
+          <span class="value">-${money(Number(o.discount || 0))}</span>
+        </div>` : ''}
+        ${Number(o.deliveryFee || 0) > 0 ? `
+        <div class="summary-row">
+          <span class="label">Delivery fee</span>
+          <span class="value">${money(Number(o.deliveryFee || 0))}</span>
+        </div>` : ''}
+        <div class="order-total">
+          <span class="label">Order total</span>
+          <span class="value">${money(order.orderTotal)}</span>
+        </div>
       </div>
     </div>
   `
@@ -333,22 +349,43 @@ export function buildCustomerStatementHtml(params: {
     padding: 4px 4px;
     vertical-align: top;
   }
+  .order-summary {
+    width: 100%;
+    max-width: 260px;
+    margin-left: auto;
+    margin-top: 6px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 8.5px;
+    padding: 3px 0;
+  }
+  .summary-row .label {
+    color: #333333;
+  }
+  .summary-row .value {
+    color: #0a0a0a;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .order-total {
     display: flex;
-    justify-content: flex-end;
-    margin-top: 6px;
-    padding-top: 6px;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+    padding-top: 5px;
     border-top: 1.5px solid #0a0a0a;
-  }
-  .order-total .label {
     font-weight: 700;
-    margin-right: 10px;
+  }
+  .order-total .label,
+  .order-total .value {
     color: #0a0a0a;
   }
   .order-total .value {
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #0a0a0a;
+    white-space: nowrap;
   }
   .summary {
     border: 1px solid #dddddd;
