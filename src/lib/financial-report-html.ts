@@ -68,6 +68,10 @@ function orderRowHtml(order: SalesOrder, index: number): string {
     order.statusUpper === 'CANCELLED' ? ' status-cancelled' :
     order.statusUpper === 'DELIVERED' ? ' status-delivered' : ''
   const zebra = index % 2 === 0 ? ' zebra' : ''
+  const paymentLabel = o.paymentMethod
+    ? o.paymentMethod.toLowerCase().replace(/_/g, ' ')
+    : '—'
+  const paymentMethod = paymentLabel.charAt(0).toUpperCase() + paymentLabel.slice(1)
 
   return `
     <tr${zebra}>
@@ -75,7 +79,7 @@ function orderRowHtml(order: SalesOrder, index: number): string {
       <td class="order-date">${escText(formatDateTime(o.createdAt))}</td>
       <td class="customer">${escText(o.customerName || '—')}</td>
       <td class="status"><span class="status-badge${statusClass}">${escText(statusLabel)}</span></td>
-      <td class="payment">${escText(o.paymentMethod ? o.paymentMethod.replace(/_/g, ' ') : '—')}</td>
+      <td class="payment">${escText(paymentMethod)}</td>
       <td class="total">${money(order.orderTotal)}</td>
     </tr>`
 }
