@@ -72,7 +72,7 @@ try {
     /discount_percent = coalesce\(v_product\.discount_percent, 0\)/.test(orderSnapshotMigration))
 
   // Load the pure builders with their pure dependencies.
-  const config = await loadTsModule(join(root, 'src/constants/config.ts'))
+  await loadTsModule(join(root, 'src/constants/config.ts'))
   await loadTsModule(join(root, 'src/utils/date.ts'))
   const invoice = await loadTsModule(join(root, 'src/lib/invoice-html.ts'))
   const statement = await loadTsModule(join(root, 'src/lib/customer-statement-html.ts'))
