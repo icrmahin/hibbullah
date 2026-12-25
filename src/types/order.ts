@@ -23,6 +23,8 @@ export type OrderItem = {
    * is a real zero discount and renders as `0%`.
    */
   discountPercent?: number;
+  /** True only when the order line captured its discount snapshot at creation. */
+  discountSnapshotKnown?: boolean;
   total: number;
 };
 

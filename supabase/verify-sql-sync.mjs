@@ -176,6 +176,30 @@ const differingPo = [...mPo.keys()].filter((n) => hPo.has(n) && hPo.get(n) !== m
 for (const n of differingPo) report(false, `policy "${n}" DIFFERS between the bootstrap and the migrations`)
 report(missingPo.length === 0, `all ${mPo.size} migrated policies are in the bootstrap${missingPo.length ? ` (missing: ${missingPo.join(', ')})` : ''}`)
 
+// Order snapshot provenance and return-link requirements are data invariants, not just
+// cross-file synchronization. This catches a migration that is mirrored perfectly but
+// still silently treats historical default zeros as known discounts or accepts unlinked
+// new return requests.
+const discountSnapshotMigration = migrations.find((m) => m.f === '20261227010000_discount_snapshot_and_linked_returns.sql')?.sql ?? ''
+const returnGuard = (mFn.get('public.validate_return_insert') ?? '').toLowerCase()
+const fifoReplayMigration = migrations.find((m) => m.f === '20261119000000_serialize_order_transactions.sql')?.sql ?? ''
+report(
+  functionBodies(fifoReplayMigration).has('public.deduct_inventory_fifo'),
+  'FIFO serialization migration uses valid dollar quoting for clean replay',
+)
+report(
+  /discount_snapshot_known boolean not null default false/i.test(discountSnapshotMigration) &&
+  /set discount_snapshot_known = true[\s\S]*?where original_unit_price is not null/i.test(discountSnapshotMigration) &&
+  /new\.discount_snapshot_known := new\.original_unit_price is not null/i.test(discountSnapshotMigration),
+  'pre-snapshot rows stay unknown, stored snapshots are retained, and new order lines are marked known',
+)
+report(
+  /new\.order_item_id is null or new\.product_id is null/i.test(returnGuard) &&
+  /new\.product_id is distinct from v_line\.product_id/i.test(returnGuard) &&
+  /new\.quantity > v_line\.quantity - v_already/i.test(returnGuard),
+  'new returns require a matching order line and cannot exceed its remaining quantity',
+)
+
 // ── search_products must be able to search everything it shows ──────────────────────
 // The bug this exists for: `search_products` returned a `manufacturer_name` column, and
 // never used it in the predicate. `search_products('square')` answered with zero rows on a

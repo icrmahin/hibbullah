@@ -73,8 +73,10 @@ export function originalUnitPrice(item: {
   unitPrice: number;
   discountPercent?: number;
   originalUnitPrice?: number;
+  discountSnapshotKnown?: boolean;
 }): number | null {
   const { unitPrice, discountPercent } = item;
+  if (item.discountSnapshotKnown === false) return null;
   if (hasSnapshot(item)) return Number(item.originalUnitPrice);
   if (discountPercent == null || !Number.isFinite(discountPercent)) return null;
   if (discountPercent === 0) return unitPrice;
@@ -95,6 +97,7 @@ export function discountUnitPrice(item: {
   unitPrice: number;
   discountPercent?: number;
   originalUnitPrice?: number;
+  discountSnapshotKnown?: boolean;
 }): number {
   const original = originalUnitPrice(item);
   if (original == null) return 0;
@@ -133,12 +136,13 @@ export function priceCells(item: {
   unitPrice: number;
   discountPercent?: number;
   originalUnitPrice?: number;
+  discountSnapshotKnown?: boolean;
   quantity: number;
   total: number;
 }): { originalPrice: string; discountPercent: string; discountPrice: string; finalPrice: string } {
   const finalUnit = Number(item.unitPrice || 0);
   const original = originalUnitPrice(item);
-  const percentKnown = item.discountPercent != null && Number.isFinite(Number(item.discountPercent));
+  const percentKnown = item.discountSnapshotKnown !== false && item.discountPercent != null && Number.isFinite(Number(item.discountPercent));
 
   return {
     originalPrice: original == null ? '—' : money(original),

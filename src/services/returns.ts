@@ -47,9 +47,12 @@ export async function createReturnRequest(input: {
    * the units were lost. The name is still sent, because it is what the screen shows, but
    * the line is what makes the stock come back.
    */
-  orderItemId?: string;
-  productId?: string;
+  orderItemId: string;
+  productId: string;
 }): Promise<ReturnRequest> {
+  if (typeof input.orderItemId !== 'string' || !input.orderItemId.trim() || typeof input.productId !== 'string' || !input.productId.trim() || !Number.isInteger(input.quantity) || input.quantity < 1) {
+    throw new Error('A valid order item, product and positive whole quantity are required');
+  }
   const { error: vError } = await supabase.rpc('validate_return', {
     p_order_id: input.orderId,
     p_customer_id: input.customerId,
@@ -65,8 +68,8 @@ export async function createReturnRequest(input: {
       quantity: input.quantity,
       reason: input.reason,
       status: 'PENDING',
-      order_item_id: input.orderItemId ?? null,
-      product_id: input.productId ?? null,
+      order_item_id: input.orderItemId,
+      product_id: input.productId,
     })
     .select()
     .single()
@@ -79,9 +82,12 @@ export async function createReturnRequests(inputs: {
   customerId: string
   customerName: string
   reason: string
-  items: { productName: string; quantity: number; orderItemId?: string; productId?: string }[]
+  items: { productName: string; quantity: number; orderItemId: string; productId: string }[]
 }): Promise<ReturnRequest[]> {
   if (inputs.items.length === 0) throw new Error('No items selected for return')
+  if (inputs.items.some((item) => typeof item.orderItemId !== 'string' || !item.orderItemId.trim() || typeof item.productId !== 'string' || !item.productId.trim() || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+    throw new Error('Every return item needs a valid order line, product and positive whole quantity');
+  }
   const { error: vError } = await supabase.rpc('validate_return', {
     p_order_id: inputs.orderId,
     p_customer_id: inputs.customerId,
@@ -95,8 +101,8 @@ export async function createReturnRequests(inputs: {
     quantity: it.quantity,
     reason: inputs.reason,
     status: 'PENDING' as const,
-    order_item_id: it.orderItemId ?? null,
-    product_id: it.productId ?? null,
+    order_item_id: it.orderItemId,
+    product_id: it.productId,
   }))
   const { data, error } = await supabase.from('return_requests').insert(rows).select()
   if (error) throw supabaseErrorToAppError(error)
