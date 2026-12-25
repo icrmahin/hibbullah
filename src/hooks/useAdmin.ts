@@ -198,9 +198,8 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
   const requestIdRef = useRef(0)
 
   const filtersKey = JSON.stringify(filters ?? {})
-  const parsedFilters = useMemo(() => JSON.parse(filtersKey) as typeof filters, [filtersKey])
-  const filtersRef = useRef(parsedFilters)
-  filtersRef.current = parsedFilters
+  const filtersRef = useRef<{ status?: string; query?: string }>({})
+  filtersRef.current = filters ?? {}
 
   const loadOrders = useCallback(async () => {
     const requestId = ++requestIdRef.current
