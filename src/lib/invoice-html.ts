@@ -91,6 +91,7 @@ export function buildInvoiceHtml(order: Order): string {
           month: 'long',
           day: 'numeric',
           year: 'numeric',
+          timeZone: 'Asia/Dhaka',
         }).format(parsedOrderDate)
       : '—',
   );
