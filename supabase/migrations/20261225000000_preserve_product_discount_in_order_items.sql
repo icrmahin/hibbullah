@@ -9,6 +9,9 @@
 -- migration. It keeps the transaction/locking behavior from the latest
 -- create_order implementation.
 
+alter table public.order_items
+  add column if not exists original_unit_price numeric(12, 2);
+
 create or replace function public.create_order(
   p_customer_id uuid,
   p_address_id uuid,
@@ -149,6 +152,7 @@ begin
         update public.order_items
         set quantity = quantity + v_cart_item.quantity,
             unit_price = v_product.price,
+            original_unit_price = coalesce(v_product.original_price, v_product.price),
             discount_percent = coalesce(v_product.discount_percent, 0),
             total = (quantity + v_cart_item.quantity) * v_product.price
         where order_id = v_order_id
@@ -161,11 +165,11 @@ begin
       else
         insert into public.order_items (
           order_id, product_id, product_name, quantity,
-          unit_price, discount_percent, total
+          unit_price, original_unit_price, discount_percent, total
         )
         values (
           v_order_id, v_cart_item.product_id, v_product.name,
-          v_cart_item.quantity, v_product.price, coalesce(v_product.discount_percent, 0),
+          v_cart_item.quantity, v_product.price, coalesce(v_product.original_price, v_product.price), coalesce(v_product.discount_percent, 0),
           v_product.price * v_cart_item.quantity
         )
         returning id into v_order_item_id;
@@ -233,11 +237,11 @@ begin
 
       insert into public.order_items (
         order_id, product_id, product_name, quantity,
-        unit_price, discount_percent, total
+        unit_price, original_unit_price, discount_percent, total
       )
       values (
         v_order_id, v_cart_item.product_id, v_product.name,
-        v_cart_item.quantity, v_product.price, coalesce(v_product.discount_percent, 0),
+        v_cart_item.quantity, v_product.price, coalesce(v_product.original_price, v_product.price), coalesce(v_product.discount_percent, 0),
         v_product.price * v_cart_item.quantity
       )
       returning id into v_order_item_id;
