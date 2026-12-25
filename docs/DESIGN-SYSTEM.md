@@ -137,7 +137,7 @@ mutations (`actionError` text under the failing area). Empty states use a real `
 
 ## 9. Hard constraints (mechanical, enforced by `npm run verify`)
 
-- `radius` scale is **2 / 6 / 8 only**, and no numeric `borderRadius` literal in `src/`
+- `radius` scale is **6px only** (one consistent rectangle), and no numeric `borderRadius` literal in `src/`
   (eslint `hibbullah/radius-token`). Circles: `size / 2`.
 - No `rgba(...)`, no `colors.x + "22"` alpha-appended hex, no gradients.
 - Page/card hexes stay `#F6F7F4`/`#FFFFFF` and `#0A0C0B`/`#131615`.
