@@ -13,7 +13,6 @@ import ErrorState from '../../../components/common/ErrorState';
 import { useThemeColors } from '../../../providers/ThemeProvider';
 import { useResponsive } from '../../../hooks/useResponsive';
 import { useAdminOrders } from '../../../hooks/useAdmin';
-import { useBottomInset } from '../../../hooks/useBottomInset';
 import spacing from '../../../constants/spacing';
 import { fontFamily, fontSize, lineHeight } from '../../../constants/typography';
 import { radius } from '../../../constants/sizes';
@@ -51,7 +50,6 @@ function OrderRow({ order }: { order: Order }) {
 }
 
 export default function AdminOrdersScreen() {
-  const bottomInset = useBottomInset();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   useEffect(() => {
@@ -86,22 +84,6 @@ export default function AdminOrdersScreen() {
       </Screen>
     );
   }
-  if (error) {
-    return (
-      <Screen header={<ScreenHeader title="Orders" subtitle={`${time} · live`} />}>
-        <ErrorState message={error} onRetry={reload} />
-      </Screen>
-    );
-  }
-
-  if (error && orders.length === 0) {
-    return (
-      <Screen header={<ScreenHeader title="Orders" subtitle={time + ' · live'} />}>
-        <ErrorState message={error} onRetry={reload} />
-      </Screen>
-    );
-  }
-
   return (
     <Screen header={<ScreenHeader title="Orders" subtitle={listSubtitle} />}>
       <ResponsiveContainer sidebarAware style={styles.listContainer} innerStyle={styles.listInner}>
@@ -125,6 +107,7 @@ export default function AdminOrdersScreen() {
                 placeholder="Search order or customer"
               />
               {loading ? <LoadingState label="Updating orders" /> : null}
+              {error ? <ErrorState message={error} onRetry={reload} /> : null}
             </View>
           }
           ListEmptyComponent={
@@ -147,6 +130,8 @@ export default function AdminOrdersScreen() {
       </ResponsiveContainer>
     </Screen>
   );
+}
+
 const styles = StyleSheet.create({
   listContainer: { flex: 1 },
   listInner: { flex: 1 },
