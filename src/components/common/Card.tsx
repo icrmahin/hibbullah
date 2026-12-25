@@ -9,9 +9,9 @@ type CardProps = ViewProps & {
 };
 
 /**
- * One flat surface: 6px rectangle, 1px hairline, page-to-card lightness step.
- * A pressable card answers with the native ripple, clipped by
- * `overflow: hidden`; there is no scale or fade.
+ * One flat, borderless surface: the page-to-card lightness step provides separation.
+ * A pressable card uses the same surface as its interactive container, so it
+ * never draws a second edge around a bordered child.
  */
 export default function Card({
   onPress,
@@ -26,7 +26,6 @@ export default function Card({
     styles.card,
     {
       backgroundColor: colors.backgroundAlt,
-      borderColor: colors.borderLight,
     },
     pressed && styles.pressed,
     style,
@@ -35,14 +34,13 @@ export default function Card({
   if (onPress) {
     return (
       <Pressable
+        {...props}
         onPress={onPress}
         accessibilityRole="button"
         android_ripple={{ color: colors.ripple.primary, borderless: false }}
-        style={[styles.pressable, { borderColor: colors.borderLight }]}
+        style={[cardStyle, styles.pressable]}
       >
-        <View style={cardStyle} {...props}>
-          {children}
-        </View>
+        {children}
       </Pressable>
     );
   }
@@ -58,11 +56,8 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
     padding: spacing.lg,
-    borderWidth: 1,
   },
   pressable: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
     overflow: "hidden",
   },
   pressed: {

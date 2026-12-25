@@ -49,3 +49,39 @@ export const sumBasket = (
   const round2 = (value: number) => Math.round(value * 100) / 100;
   return { subtotal: round2(subtotal), discount: round2(discount) };
 };
+
+/**
+ * Parse money typed on numeric keyboards across English and Bangla locales.
+ * A single comma followed by one or two digits is treated as a decimal
+ * separator; comma grouping is otherwise removed. Values are kept as text in
+ * the form and converted only at validation/submission time.
+ */
+export function parseMoneyInput(input: string): number | null {
+  const banglaDigits = "০১২৩৪৫৬৭৮৯";
+  const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
+  let normalized = input
+    .trim()
+    .replace(/[০-৯]/g, (digit) => String(banglaDigits.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String(arabicDigits.indexOf(digit)))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, ",");
+
+  if (!normalized) return null;
+
+  if (normalized.includes(",") && normalized.includes(".")) {
+    normalized = normalized.replace(/,/g, "");
+  } else if (normalized.includes(",")) {
+    const parts = normalized.split(",");
+    if (parts.length === 2 && parts[1].length > 0 && parts[1].length <= 2) {
+      normalized = `${parts[0]}.${parts[1]}`;
+    } else {
+      normalized = normalized.replace(/,/g, "");
+    }
+  }
+
+  if (normalized.startsWith(".")) normalized = `0${normalized}`;
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const value = Number(normalized);
+  if (!Number.isFinite(value) || value > 9_999_999_999.99) return null;
+  return Math.round(value * 100) / 100;
+}

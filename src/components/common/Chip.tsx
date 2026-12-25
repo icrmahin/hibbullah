@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import AnimatedPressable from "./AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius, opacity as opacityToken } from "../../constants/sizes";
 import { spacing } from "../../constants/spacing";
@@ -31,7 +32,8 @@ export default function Chip({ label, selected = false, onPress, disabled = fals
   const colors = useThemeColors();
 
   return (
-    <Pressable
+    <AnimatedPressable
+      compression="subtle"
       onPress={onPress}
       disabled={disabled}
       android_ripple={{ color: colors.ripple.primary, borderless: false }}
@@ -51,7 +53,7 @@ export default function Chip({ label, selected = false, onPress, disabled = fals
       <Text style={[styles.text, { color: selected ? colors.accent : colors.textMuted }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

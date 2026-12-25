@@ -157,6 +157,12 @@ export function mapOrder(db: DbOrderRow | null | undefined): Order | null | unde
       productName: String(r.product_name ?? r.productName ?? ''),
       quantity: Number(r.quantity ?? 0),
       unitPrice: Number(r.unit_price ?? r.unitPrice ?? 0),
+      originalUnitPrice:
+        r.original_unit_price != null
+          ? Number(r.original_unit_price)
+          : r.originalUnitPrice != null
+            ? Number(r.originalUnitPrice)
+            : undefined,
       discountPercent: Number(r.discount_percent ?? r.discountPercent ?? 0),
       total: Number(r.total ?? 0),
     }

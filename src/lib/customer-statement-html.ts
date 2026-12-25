@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, originalUnitPrice, discountUnitPrice, esc } from './invoice-html'
+import { money, originalUnitPrice, esc } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer shape needed by the statements. */
@@ -65,7 +65,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       const quantity = Number(item.quantity || 0)
       const discountPercent = Number(item.discountPercent || 0)
       const originalUnit = originalUnitPrice(item)
-      const discountUnit = discountUnitPrice(item)
+      const lineFinal = Number(item.total ?? finalUnit * quantity)
 
       return `
     <tr>
@@ -73,8 +73,8 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       <td class="quantity">${quantity}</td>
       <td class="price">${money(originalUnit)}</td>
       <td class="price">${discountPercent ? `${discountPercent}%` : '—'}</td>
-      <td class="price">${discountPercent ? money(discountUnit) : '—'}</td>
-      <td class="price final">${money(finalUnit)}</td>
+      <td class="price">${discountPercent > 0 ? money(finalUnit) : '—'}</td>
+      <td class="price final">${money(lineFinal)}</td>
     </tr>`
     })
     .join('')
@@ -89,7 +89,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
         <div class="order-meta">
           <span>${escText(formatDateTime(o.createdAt))}</span>
           <span>·</span>
-          <span>${escText(o.paymentMethod ? o.paymentMethod.replace(/_/g, ' ') : '—')}</span>
+          <span>${escText(o.paymentMethod ? o.paymentMethod.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase()) : '—')}</span>
           <span>·</span>
           <span class="status${statusTone}">${escText(statusLabel)}</span>
         </div>
@@ -109,9 +109,25 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
           ${rowsHtml}
         </tbody>
       </table>
-      <div class="order-total">
-        <span class="label">Order total</span>
-        <span class="value">${money(order.orderTotal)}</span>
+      <div class="order-summary">
+        <div class="order-summary-row">
+          <span class="label">Subtotal</span>
+          <span class="value">${money(Number(o.subtotal || 0))}</span>
+        </div>
+        ${Number(o.discount || 0) > 0 ? `
+        <div class="order-summary-row">
+          <span class="label">Order discount</span>
+          <span class="value">-${money(Number(o.discount || 0))}</span>
+        </div>` : ''}
+        ${Number(o.deliveryFee || 0) > 0 ? `
+        <div class="order-summary-row">
+          <span class="label">Delivery fee</span>
+          <span class="value">${money(Number(o.deliveryFee || 0))}</span>
+        </div>` : ''}
+        <div class="order-total">
+          <span class="label">Order total</span>
+          <span class="value">${money(order.orderTotal)}</span>
+        </div>
       </div>
     </div>
   `
@@ -167,7 +183,7 @@ export function buildCustomerStatementHtml(params: {
   }
   * { box-sizing: border-box; }
   body {
-    font-family: "Sora", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     font-size: 9.5px;
     color: #0a0a0a;
     margin: 0;
@@ -280,9 +296,24 @@ export function buildCustomerStatementHtml(params: {
   }
   table.order-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
-    margin: 8px 0 8px 0;
+    margin: 8px 0;
   }
+  table.order-table thead { display: table-header-group; }
+  table.order-table tr { page-break-inside: avoid; break-inside: avoid; }
+  table.order-table th:nth-child(1),
+  table.order-table td:nth-child(1) { width: 25%; }
+  table.order-table th:nth-child(2),
+  table.order-table td:nth-child(2) { width: 10%; }
+  table.order-table th:nth-child(3),
+  table.order-table td:nth-child(3) { width: 15%; }
+  table.order-table th:nth-child(4),
+  table.order-table td:nth-child(4) { width: 14%; }
+  table.order-table th:nth-child(5),
+  table.order-table td:nth-child(5) { width: 18%; }
+  table.order-table th:nth-child(6),
+  table.order-table td:nth-child(6) { width: 18%; }
   table.order-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -290,18 +321,18 @@ export function buildCustomerStatementHtml(params: {
   table.order-table th {
     font-size: 7.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
     color: #222222;
     padding: 5px 4px;
     text-align: left;
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.order-table th.quantity,
-  table.order-table td.quantity,
+  table.order-table td.quantity { text-align: center; }
   table.order-table th.price,
   table.order-table td.price {
     text-align: right;
+    white-space: nowrap;
   }
   table.order-table th.product,
   table.order-table td.product {
@@ -318,22 +349,43 @@ export function buildCustomerStatementHtml(params: {
     padding: 4px 4px;
     vertical-align: top;
   }
+  .order-summary {
+    width: 100%;
+    max-width: 260px;
+    margin-left: auto;
+    margin-top: 6px;
+  }
+  .order-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 8.5px;
+    padding: 3px 0;
+  }
+  .order-summary-row .label {
+    color: #333333;
+  }
+  .order-summary-row .value {
+    color: #0a0a0a;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .order-total {
     display: flex;
-    justify-content: flex-end;
-    margin-top: 6px;
-    padding-top: 6px;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+    padding-top: 5px;
     border-top: 1.5px solid #0a0a0a;
-  }
-  .order-total .label {
     font-weight: 700;
-    margin-right: 10px;
+  }
+  .order-total .label,
+  .order-total .value {
     color: #0a0a0a;
   }
   .order-total .value {
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #0a0a0a;
+    white-space: nowrap;
   }
   .summary {
     border: 1px solid #dddddd;

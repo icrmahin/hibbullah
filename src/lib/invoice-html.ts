@@ -21,12 +21,14 @@
  */
 
 import { config } from '../constants/config'
-import { formatDateTime } from '../utils/date'
+import { toDate } from '../utils/date'
 import type { Order } from '../types/order'
 
 /** Two-decimal money formatting used inside the invoice PDF. */
-export const money = (value: number): string =>
-  `${config.currencySymbol}${value.toFixed(2)}`;
+export const money = (value: number): string => {
+  const amount = Number.isFinite(Number(value)) ? Number(value) : 0;
+  return `${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TK`;
+};
 
 /**
  * Business address printed on the invoice. It is intentionally absent:
@@ -45,8 +47,15 @@ export const businessAddress: string | null = null;
  * Floating-point division is rounded to 2dp so the backwards computation lands on a
  * clean amount (e.g. final 90 with 10% discount -> original 100).
  */
-export function originalUnitPrice(item: { unitPrice: number; discountPercent: number }): number {
+export function originalUnitPrice(item: {
+  unitPrice: number;
+  discountPercent: number;
+  originalUnitPrice?: number;
+}): number {
   const { unitPrice, discountPercent } = item;
+  if (item.originalUnitPrice != null && Number.isFinite(item.originalUnitPrice)) {
+    return item.originalUnitPrice;
+  }
   // A 100% discount is valid; dividing by (1 - 1) would print "৳ Infinity".
   if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return unitPrice;
   return Number((unitPrice / (1 - discountPercent / 100)).toFixed(2));
@@ -75,8 +84,23 @@ export function buildInvoiceHtml(order: Order): string {
   const businessName = esc(config.appName);
 
   const orderNumber = esc(order.orderNumber || '—');
-  const orderDate = esc(order.createdAt ? formatDateTime(order.createdAt) : '—');
-  const paymentMethod = esc(order.paymentMethod ? order.paymentMethod.replace(/_/g, ' ') : '—');
+  const parsedOrderDate = order.createdAt ? toDate(order.createdAt) : null;
+  const orderDate = esc(
+    parsedOrderDate
+      ? new Intl.DateTimeFormat('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'Asia/Dhaka',
+        }).format(parsedOrderDate)
+      : '—',
+  );
+  const paymentLabel = order.paymentMethod
+    ? order.paymentMethod.toLowerCase().replace(/_/g, ' ')
+    : '—';
+  const paymentMethod = esc(
+    paymentLabel.charAt(0).toUpperCase() + paymentLabel.slice(1),
+  );
 
   // Per-line computations from the stored snapshot. The displayed Subtotal uses the
   // order's stored subtotal (source of truth); per-row figures are computed from the
@@ -86,7 +110,6 @@ export function buildInvoiceHtml(order: Order): string {
     const quantity = Number(item.quantity || 0);
     const discountPercent = Number(item.discountPercent || 0);
     const originalUnit = originalUnitPrice(item);
-    const discountUnit = discountUnitPrice(item);
 
     const lineFinal = finalUnit * quantity;
 
@@ -95,9 +118,12 @@ export function buildInvoiceHtml(order: Order): string {
       quantity: String(quantity),
       originalPrice: money(originalUnit),
       discountPercent: discountPercent ? `${discountPercent}%` : '—',
-      discountPrice: discountPercent ? money(discountUnit) : '—',
-      finalPrice: money(finalUnit),
-      lineFinal: money(lineFinal),
+      // Discount Price is the discounted unit price; Final Price is the
+      // actual line amount (unit price × quantity), as shown in the approved
+      // customer reference. The persisted line total is the historical source.
+      discountPrice: discountPercent > 0 ? money(finalUnit) : '—',
+      finalPrice: money(Number(item.total ?? lineFinal)),
+      lineFinal: money(Number(item.total ?? lineFinal)),
     };
   });
 
@@ -138,7 +164,7 @@ export function buildInvoiceHtml(order: Order): string {
     box-sizing: border-box;
   }
   body {
-    font-family: "Sora", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     font-size: 9.5px;
     color: #0a0a0a;
     margin: 0;
@@ -148,15 +174,15 @@ export function buildInvoiceHtml(order: Order): string {
   .page {
     width: 210mm;
     min-height: 297mm;
-    padding: 22mm 18mm 18mm 18mm;
+    padding: 8mm 18mm 16mm;
     background: #ffffff;
   }
   .brand {
     text-align: center;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: 1px;
-    margin-bottom: 2px;
+    letter-spacing: 0;
+    margin-bottom: 40px;
   }
   .brand-small {
     text-align: center;
@@ -166,47 +192,77 @@ export function buildInvoiceHtml(order: Order): string {
     margin-bottom: 14px;
   }
   .invoice-heading {
-    font-size: 26px;
+    font-size: 25px;
     font-weight: 700;
-    letter-spacing: 3px;
-    text-align: center;
-    margin: 0 0 6px 0;
-  }
-  .invoice-subheading {
-    text-align: center;
-    font-size: 8px;
-    color: #666666;
-    margin-bottom: 18px;
+    letter-spacing: 0;
+    text-align: left;
+    margin: 0 0 24px;
   }
   .info {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 20px;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 28px;
   }
   .info-col {
+    min-width: 0;
     flex: 1;
   }
-  .info-col + .info-col {
-    margin-left: 16px;
+  .customer-col {
+    flex: 1.15;
   }
-  .info-label {
-    font-size: 7px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: #444444;
-    text-transform: uppercase;
-    margin-bottom: 3px;
+  .customer-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: #111111;
+    margin: 0 0 3px;
   }
-  .info-value {
-    font-size: 9px;
-    color: #0a0a0a;
-    margin: 0 0 2px 0;
+  .customer-address {
+    font-size: 10px;
+    line-height: 1.45;
+    color: #222222;
+    white-space: normal;
+  }
+  .order-col {
+    flex: 1;
+  }
+  .order-row {
+    display: flex;
+    gap: 12px;
+    font-size: 10px;
+    line-height: 1.45;
+    margin: 0 0 3px;
+  }
+  .order-label {
+    flex: 0 0 122px;
+    color: #222222;
+  }
+  .order-value {
+    flex: 1;
+    min-width: 0;
+    color: #111111;
   }
   table.invoice-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 18px;
   }
+  table.invoice-table th:nth-child(1),
+  table.invoice-table td:nth-child(1) { width: 25%; }
+  table.invoice-table th:nth-child(2),
+  table.invoice-table td:nth-child(2) { width: 10%; }
+  table.invoice-table th:nth-child(3),
+  table.invoice-table td:nth-child(3) { width: 15%; }
+  table.invoice-table th:nth-child(4),
+  table.invoice-table td:nth-child(4) { width: 14%; }
+  table.invoice-table th:nth-child(5),
+  table.invoice-table td:nth-child(5) { width: 18%; }
+  table.invoice-table th:nth-child(6),
+  table.invoice-table td:nth-child(6) { width: 18%; }
+  table.invoice-table thead { display: table-header-group; }
+  table.invoice-table tr { page-break-inside: avoid; break-inside: avoid; }
   table.invoice-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -214,18 +270,18 @@ export function buildInvoiceHtml(order: Order): string {
   table.invoice-table th {
     font-size: 7.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
     color: #222222;
     padding: 6px 4px;
     text-align: left;
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.invoice-table th.quantity,
-  table.invoice-table td.quantity,
+  table.invoice-table td.quantity { text-align: center; }
   table.invoice-table th.price,
   table.invoice-table td.price {
     text-align: right;
+    white-space: nowrap;
   }
   table.invoice-table th.product,
   table.invoice-table td.product {
@@ -307,24 +363,16 @@ export function buildInvoiceHtml(order: Order): string {
   <div class="page">
     <div class="brand">${businessName}</div>
     <div class="invoice-heading">INVOICE</div>
-    <div class="invoice-subheading">Official receipt for your purchase</div>
 
     <div class="info">
-      <div class="info-col">
-        <div class="info-label">From</div>
-        <div class="info-value">${businessName}</div>
-        ${businessAddress ? `<div class="info-value">${businessAddress}</div>` : ''}
+      <div class="info-col customer-col">
+        <div class="customer-name">${esc(order.customerName || '—')}</div>
+        ${order.address ? `<div class="customer-address">${esc(order.address).replace(/,\s*/g, '<br>')}</div>` : ''}
       </div>
-      <div class="info-col">
-        <div class="info-label">Bill to</div>
-        <div class="info-value">${esc(order.customerName || '—')}</div>
-        ${order.address ? `<div class="info-value">${esc(order.address)}</div>` : ''}
-      </div>
-      <div class="info-col">
-        <div class="info-label">Invoice</div>
-        <div class="info-value"># ${orderNumber}</div>
-        <div class="info-value">${orderDate}</div>
-        <div class="info-value">Payment: ${paymentMethod}</div>
+      <div class="info-col order-col">
+        <div class="order-row"><span class="order-label">Order Number:</span><span class="order-value">${orderNumber}</span></div>
+        <div class="order-row"><span class="order-label">Order Date:</span><span class="order-value">${orderDate}</span></div>
+        <div class="order-row"><span class="order-label">Payment Method:</span><span class="order-value">${paymentMethod}</span></div>
       </div>
     </div>
 
@@ -354,19 +402,17 @@ export function buildInvoiceHtml(order: Order): string {
         <span class="label">Discount</span>
         <span class="value">-${money(orderDiscount)}</span>
       </div>` : ''}
+      ${deliveryFee > 0 ? `
       <div class="totals-row delivery">
         <span class="label">Delivery fee</span>
         <span class="value">${money(deliveryFee)}</span>
-      </div>
+      </div>` : ''}
       <div class="totals-row total">
         <span class="label">Total</span>
         <span class="value">${money(orderTotal)}</span>
       </div>
     </div>
 
-    <div class="footer">
-      ${businessName} &mdash; Invoice #${orderNumber} &mdash; Generated on ${new Date().toLocaleDateString()}
-    </div>
   </div>
 </body>
 </html>

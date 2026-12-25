@@ -14,6 +14,19 @@ import { useAppUpdates } from "../hooks/useAppUpdates";
 
 SplashScreen.preventAutoHideAsync();
 
+function SplashGate({ children, fontsReady }: { children: React.ReactNode; fontsReady: boolean }) {
+  const { isReady: themeReady } = useTheme();
+
+  useEffect(() => {
+    if (fontsReady && themeReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsReady, themeReady]);
+
+  if (!fontsReady || !themeReady) return null;
+  return <>{children}</>;
+}
+
 function ThemedStatusBar() {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -63,27 +76,23 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold: require("@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf"),
   });
 
-  useEffect(() => {
-    if (soraLoaded && pjsLoaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [soraLoaded, pjsLoaded]);
-
   if (!soraLoaded || !pjsLoaded) return null;
 
   return (
     <SafeAreaProvider>
       <AppProviders>
-        <ThemedStatusBar />
-        <PushNotificationsHost />
-        <ThemedRootView>
-          <UpdateBannerHost />
-          {/* Inside AppProviders so the fallback can read the theme, and around the
-              Stack so a throw in any screen shows this instead of ending the process. */}
-          <AppErrorBoundary>
-            <Stack screenOptions={{ headerShown: false }} />
-          </AppErrorBoundary>
-        </ThemedRootView>
+        <SplashGate fontsReady={soraLoaded && pjsLoaded}>
+          <ThemedStatusBar />
+          <PushNotificationsHost />
+          <ThemedRootView>
+            <UpdateBannerHost />
+            {/* Inside AppProviders so the fallback can read the theme, and around the
+                Stack so a throw in any screen shows this instead of ending the process. */}
+            <AppErrorBoundary>
+              <Stack screenOptions={{ headerShown: false }} />
+            </AppErrorBoundary>
+          </ThemedRootView>
+        </SplashGate>
       </AppProviders>
     </SafeAreaProvider>
   );

@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import Screen from "../../../components/common/Screen";
 import ScreenHeader from "../../../components/common/ScreenHeader";
 import EmptyState from "../../../components/common/EmptyState";
@@ -13,7 +14,7 @@ import { useOrders } from "../../../hooks/useOrders";
 
 export default function CustomerOrdersScreen() {
   const bottomInset = useBottomInset();
-  const { orders, loading, error, reload } = useOrders();
+  const { orders, loading, loadingMore, error, hasMore, reload, loadMore } = useOrders();
   // One-up on a phone, growing to three on a desktop — see `useResponsive` for why this
   // is not the product grid's `columns`. A hook, so it belongs with the others and not
   // below the loading and error returns.
@@ -27,7 +28,7 @@ export default function CustomerOrdersScreen() {
     );
   }
 
-  if (error) {
+  if (error && orders.length === 0) {
     return (
       <Screen header={<ScreenHeader title="Your Orders" />}>
         <ErrorState title="Could not load your orders" message={error} onRetry={reload} />
@@ -54,36 +55,48 @@ export default function CustomerOrdersScreen() {
       header={
         <ScreenHeader
           title="Your Orders"
-          subtitle={`Track ${orders.length} ${orders.length === 1 ? "delivery" : "deliveries"} · customer view`}
+          subtitle={hasMore
+            ? `Showing ${orders.length} deliveries`
+            : `Track ${orders.length} ${orders.length === 1 ? "delivery" : "deliveries"} · customer view`}
         />
       }
     >
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
-        {listColumns > 1 ? (
-          <View style={styles.grid}>
-            {orders.map((order) => (
-              <View key={order.id} style={[styles.gridItem, { flexBasis: `${100 / listColumns - 1}%` }]}>
-                <OrderCard order={order} onPress={(item) => router.push({ pathname: "/(customer)/order/[orderId]", params: { orderId: item.id } })} />
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.list}>
-            {orders.map((order) => (
-              <OrderCard key={order.id} order={order} onPress={(item) => router.push({ pathname: "/(customer)/order/[orderId]", params: { orderId: item.id } })} />
-            ))}
+      <FlashList
+        data={orders}
+        key={`customer-orders-${listColumns}`}
+        keyExtractor={(order) => order.id}
+        numColumns={listColumns}
+        renderItem={({ item }) => (
+          <View style={styles.gridItem}>
+            <OrderCard
+              order={item}
+              onPress={(order) =>
+                router.push({
+                  pathname: "/(customer)/order/[orderId]",
+                  params: { orderId: order.id },
+                })
+              }
+            />
           </View>
         )}
-
-      </ScrollView>
+        columnWrapperStyle={listColumns > 1 ? styles.gridRow : undefined}
+        contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
+        ListFooterComponent={
+          error ? <ErrorState message={error} onRetry={reload} />
+            : loadingMore ? <LoadingState label="Loading more orders" />
+              : null
+        }
+        onEndReached={hasMore ? loadMore : undefined}
+        onEndReachedThreshold={0.4}
+        showsVerticalScrollIndicator={false}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  gridItem: { marginBottom: spacing.md },
-  list: { gap: spacing.md },
+  container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },
+  gridRow: { gap: spacing.md },
+  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md },
 
 });

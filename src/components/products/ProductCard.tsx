@@ -195,12 +195,6 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
             {product.name}
           </Text>
 
-          {product.genericName ? (
-            <Text style={[styles.generic, { color: colors.textMuted }]} numberOfLines={1}>
-              {product.genericName}
-            </Text>
-          ) : null}
-
           {/*
             One line, always. It was `flexWrap: "wrap"`, which at 167px means a price, a
             strikethrough original and a discount badge do not fit side by side and the row

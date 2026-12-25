@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import Screen from '../../../components/common/Screen';
 import ScreenHeader from '../../../components/common/ScreenHeader';
@@ -51,25 +52,33 @@ function OrderRow({ order }: { order: Order }) {
 
 export default function AdminOrdersScreen() {
   const bottomInset = useBottomInset();
-  const { data: orders, loading, error, reload } = useAdminOrders();
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const {
+    data: orders, loading, loadingMore, error, reload, total, hasMore, loadMore,
+  } = useAdminOrders({ query: debouncedQuery || undefined });
   // One-up on a phone, growing to three on a desktop — see `useResponsive` for why this
   // is not the product grid's `columns`.
   const { listColumns } = useResponsive();
-  const [query, setQuery] = useState('');
 
   const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // The count is only worth showing when there is something to count: on the first pass
   // through the loading branch the list is empty, so `${orders.length} total` always read
   // "0 total". The error branch keeps its own "live" subtitle.
-  const listSubtitle = orders.length > 0 ? `${time} · ${orders.length} orders` : time;
+  const listSubtitle = total > 0 ? time + ' · ' + total + ' orders' : time;
 
-  if (loading) {
+  if (loading && orders.length === 0) {
     return (
       <Screen
         header={
           <ScreenHeader
             title="Orders"
-            subtitle={orders.length > 0 ? `${time} · ${orders.length} total` : time}
+            subtitle={total > 0 ? time + ' · ' + total + ' total' : time}
           />
         }
       >
@@ -77,56 +86,69 @@ export default function AdminOrdersScreen() {
       </Screen>
     );
   }
-  if (error) {
+  if (error && orders.length === 0) {
     return (
-      <Screen header={<ScreenHeader title="Orders" subtitle={`${time} · live`} />}>
+      <Screen header={<ScreenHeader title="Orders" subtitle={time + ' · live'} />}>
         <ErrorState message={error} onRetry={reload} />
       </Screen>
     );
   }
-
-  const filtered = orders.filter(
-    (order) =>
-      order.orderNumber.toLowerCase().includes(query.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(query.toLowerCase()),
-  );
-
   return (
     <Screen header={<ScreenHeader title="Orders" subtitle={listSubtitle} />}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
-        <ResponsiveContainer sidebarAware>
-          <SearchBar value={query} onChangeText={setQuery} placeholder="Search order or customer" />
-          {filtered.length === 0 ? (
+      <ResponsiveContainer sidebarAware style={styles.listContainer} innerStyle={styles.listInner}>
+        <FlashList
+          data={orders}
+          key={'admin-orders-' + listColumns}
+          keyExtractor={(order) => order.id}
+          numColumns={listColumns}
+          renderItem={({ item }) => (
+            <View style={styles.gridItem}>
+              <OrderRow order={item} />
+            </View>
+          )}
+          columnWrapperStyle={listColumns > 1 ? styles.grid : undefined}
+          contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <SearchBar
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search order or customer"
+              />
+              {loading ? <LoadingState label="Updating orders" /> : null}
+            </View>
+          }
+          ListEmptyComponent={
             <EmptyState
               title="No orders found"
               message={
-                orders.length === 0
-                  ? "Customer orders will appear here."
-                  : "Try a different search."
+                debouncedQuery
+                  ? "Try a different order number or customer name."
+                  : "Customer orders will appear here."
               }
             />
-          ) : listColumns > 1 ? (
-            <View style={styles.grid}>
-              {filtered.map((order) => (
-                <View key={order.id} style={[styles.gridItem, { flexBasis: `${100 / listColumns - 1}%` }]}>
-                  <OrderRow order={order} />
-                </View>
-              ))}
-            </View>
-          ) : (
-            filtered.map((order) => <OrderRow key={order.id} order={order} />)
-          )}
-        </ResponsiveContainer>
-      </ScrollView>
+          }
+          ListFooterComponent={
+            error ? <ErrorState message={error} onRetry={reload} />
+              : loadingMore ? <LoadingState label="Loading more orders" />
+                : null
+          }
+          onEndReached={!loading && hasMore ? loadMore : undefined}
+          onEndReachedThreshold={0.4}
+          showsVerticalScrollIndicator={false}
+        />
+      </ResponsiveContainer>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  // ResponsiveContainer owns the 16px gutter, so the screen keeps only the top padding.
-  container: { paddingTop: spacing.lg, gap: spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  gridItem: { marginBottom: spacing.md },
+  listContainer: { flex: 1 },
+  listInner: { flex: 1 },
+  container: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
+  grid: { flexDirection: 'row', gap: spacing.md },
+  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, esc } from './invoice-html'
+import { money, esc, originalUnitPrice } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer-sales order shape for reporting. */
@@ -39,13 +39,14 @@ export interface SalesOrder {
 /** Discount per unit computed directly (no intermediate rounding of the original
  *  price), so the aggregate discount matches what was actually charged. The raw
  *  value is returned; rounding happens on the final aggregate. */
-function discountUnitPrice(item: { unitPrice: number; discountPercent: number }): number {
-  const { unitPrice, discountPercent } = item
-  // 100% is a valid stored discount. Dividing by (100 - 100) would produce
-  // Infinity and print "৳ Infinity" in the PDF, so treat it as a fully
-  // discounted line with no recoverable pre-discount amount.
-  if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return 0
-  return Number((unitPrice * discountPercent / (100 - discountPercent)).toFixed(2))
+function discountUnitPrice(item: {
+  unitPrice: number;
+  discountPercent: number;
+  originalUnitPrice?: number;
+}): number {
+  if (!item.discountPercent || item.discountPercent <= 0) return 0
+  const original = originalUnitPrice(item)
+  return Number(Math.max(0, original - Number(item.unitPrice || 0)).toFixed(2))
 }
 
 /** Escapes text for safe placement inside HTML text nodes. */
@@ -67,6 +68,10 @@ function orderRowHtml(order: SalesOrder, index: number): string {
     order.statusUpper === 'CANCELLED' ? ' status-cancelled' :
     order.statusUpper === 'DELIVERED' ? ' status-delivered' : ''
   const zebra = index % 2 === 0 ? ' zebra' : ''
+  const paymentLabel = o.paymentMethod
+    ? o.paymentMethod.toLowerCase().replace(/_/g, ' ')
+    : '—'
+  const paymentMethod = paymentLabel.charAt(0).toUpperCase() + paymentLabel.slice(1)
 
   return `
     <tr${zebra}>
@@ -74,7 +79,7 @@ function orderRowHtml(order: SalesOrder, index: number): string {
       <td class="order-date">${escText(formatDateTime(o.createdAt))}</td>
       <td class="customer">${escText(o.customerName || '—')}</td>
       <td class="status"><span class="status-badge${statusClass}">${escText(statusLabel)}</span></td>
-      <td class="payment">${escText(o.paymentMethod ? o.paymentMethod.replace(/_/g, ' ') : '—')}</td>
+      <td class="payment">${escText(paymentMethod)}</td>
       <td class="total">${money(order.orderTotal)}</td>
     </tr>`
 }
@@ -265,9 +270,27 @@ export function buildSalesReportHtml(params: {
   }
   table.financial-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 14px;
   }
+  table.financial-table thead { display: table-header-group; }
+  table.financial-table tr { page-break-inside: avoid; break-inside: avoid; }
+  table.financial-table th:nth-child(1),
+  table.financial-table td:nth-child(1) { width: 16%; }
+  table.financial-table th:nth-child(2),
+  table.financial-table td:nth-child(2) { width: 16%; }
+  table.financial-table th:nth-child(3),
+  table.financial-table td:nth-child(3) { width: 21%; }
+  table.financial-table th:nth-child(4),
+  table.financial-table td:nth-child(4) { width: 14%; }
+  table.financial-table th:nth-child(5),
+  table.financial-table td:nth-child(5) { width: 17%; }
+  table.financial-table th:nth-child(6),
+  table.financial-table td:nth-child(6) { width: 16%; }
+  table.financial-table td.order-id,
+  table.financial-table td.order-date,
+  table.financial-table td.total { white-space: nowrap; }
   table.financial-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -275,8 +298,7 @@ export function buildSalesReportHtml(params: {
   table.financial-table th {
     font-size: 7.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
     color: #222222;
     padding: 5px 4px;
     text-align: left;

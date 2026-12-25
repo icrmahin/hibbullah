@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, type PressableProps, type ViewStyle } from "react-native";
+import { StyleSheet, Text, type PressableProps, type ViewStyle } from "react-native";
+import AnimatedPressable from "./AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
@@ -7,10 +8,8 @@ import { radius, layout, opacity as opacityToken } from "../../constants/sizes";
 /**
  * The pressable *is* the button.
  *
- * Ripple-only feedback: no scale, no opacity fade. On Android the touch answer is the
- * native ripple, clipped to the 6px rectangle by `overflow: hidden` + `borderRadius`.
- * A separate painted child would draw a square ripple over rounded ends, which is why
- * the responder and the paint stay on one view.
+ * The native ripple is paired with a restrained Reanimated compression response.
+ * The responder and paint remain on one clipped surface.
  */
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "link";
 
@@ -49,7 +48,8 @@ export default function Button({
   const p = palette[variant];
 
   return (
-    <Pressable
+    <AnimatedPressable
+      compression="subtle"
       {...props}
       disabled={isDisabled}
       android_ripple={{ color: p.ripple, borderless: false }}
@@ -71,7 +71,7 @@ export default function Button({
       ) : (
         <Text style={[styles.label, { color: p.fg }]}>{title}</Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

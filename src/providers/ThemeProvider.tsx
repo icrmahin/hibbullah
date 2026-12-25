@@ -39,36 +39,44 @@ function isStoredMode(v: string | null): v is ThemeMode {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
   const [isReady, setIsReady] = useState(false);
 
-  // First paint: the legacy device-global default (or light when unset).
+  // Wait for auth restoration before resolving the theme. This lets the first
+  // visible frame use the signed-in user's saved preference instead of flashing
+  // the device default and switching a moment later.
   useEffect(() => {
-    AsyncStorage.getItem(LEGACY_THEME_KEY).then((stored) => {
-      if (isStoredMode(stored)) {
-        setThemeModeState(stored);
-      }
-      setIsReady(true);
-    }).catch(() => {
-      setIsReady(true);
-    });
-  }, []);
-
-  // Per-user override: when the signed-in account changes, that account's stored
-  // choice wins. Accounts without one keep whatever the default currently is.
-  // Logged-out keeps the current theme rather than resetting the screen.
-  useEffect(() => {
-    if (!userId) return;
+    if (authLoading) return;
     let cancelled = false;
-    AsyncStorage.getItem(userThemeKey(userId)).then((stored) => {
-      if (!cancelled && isStoredMode(stored)) {
+
+    const loadStoredTheme = async () => {
+      try {
+        const [legacyStored, accountStored] = await Promise.all([
+          AsyncStorage.getItem(LEGACY_THEME_KEY),
+          userId ? AsyncStorage.getItem(userThemeKey(userId)) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+
+        const stored = isStoredMode(accountStored)
+          ? accountStored
+          : isStoredMode(legacyStored)
+            ? legacyStored
+            : "light";
         setThemeModeState(stored);
+      } catch {
+        if (!cancelled) setThemeModeState("light");
+      } finally {
+        if (!cancelled) setIsReady(true);
       }
-    }).catch(() => {});
+    };
+
+    // The splash gate is only for initial startup. A later account switch
+    // may update the theme, but must not unmount the active app tree.
+    void loadStoredTheme();
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [authLoading, userId]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
