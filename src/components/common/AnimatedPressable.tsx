@@ -1,46 +1,87 @@
 import { type ReactNode } from "react";
-import { Pressable, type PressableProps, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { useThemeColors } from "../../providers/ThemeProvider";
 
 type Compression = "subtle" | "standard" | "deep";
 
-type AnimatedPressableProps = Omit<PressableProps, "style" | "children" | "android_ripple"> & {
+type AnimatedPressableProps = Omit<
+  PressableProps,
+  "style" | "children" | "android_ripple"
+> & {
   children: ReactNode;
-  /**
-   * Deprecated no-op, kept for API compatibility.
-   * Press feedback is the Android-native ripple now; there is no scale to tune.
-   */
   compression?: Compression;
-  style?: ViewStyle | ViewStyle[];
-  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
   android_ripple?: PressableProps["android_ripple"];
 };
 
-/**
- * Ripple-only pressable.
- *
- * Previously a Reanimated spring compressed the child to 0.92–0.97 on press — the last
- * "lift" in the app. Now the view answers a touch with the native Android ripple and
- * nothing else. `compression` is accepted and ignored so the 3 call sites keep working.
- */
+const ReanimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const SCALE: Record<Compression, number> = {
+  subtle: 0.985,
+  standard: 0.97,
+  deep: 0.95,
+};
+
+/** Native ripple plus a restrained Reanimated press response. */
 export default function AnimatedPressable({
   children,
-  compression: _comp,
+  compression = "subtle",
   disabled = false,
   android_ripple,
   style,
+  onPressIn,
+  onPressOut,
   ...props
 }: AnimatedPressableProps) {
   const colors = useThemeColors();
-  void _comp;
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn: NonNullable<PressableProps["onPressIn"]> = (event) => {
+    if (!disabled) {
+      scale.value = withSpring(SCALE[compression], {
+        damping: 20,
+        stiffness: 300,
+        mass: 0.8,
+      });
+    }
+    onPressIn?.(event);
+  };
+
+  const handlePressOut: NonNullable<PressableProps["onPressOut"]> = (event) => {
+    scale.value = withSpring(1, {
+      damping: 20,
+      stiffness: 300,
+      mass: 0.8,
+    });
+    onPressOut?.(event);
+  };
+
   return (
-    <Pressable
+    <ReanimatedPressable
       {...props}
       disabled={disabled}
-      android_ripple={android_ripple ?? { color: colors.ripple.primary, borderless: false }}
-      style={style as PressableProps["style"]}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      android_ripple={
+        android_ripple ?? { color: colors.ripple.primary, borderless: false }
+      }
+      style={[animatedStyle, style]}
     >
       {children}
-    </Pressable>
+    </ReanimatedPressable>
   );
 }
