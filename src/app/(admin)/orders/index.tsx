@@ -106,7 +106,6 @@ export default function AdminOrdersScreen() {
               <OrderRow order={item} />
             </View>
           )}
-          columnWrapperStyle={listColumns > 1 ? styles.grid : undefined}
           contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
           ListHeaderComponent={
             <View style={styles.listHeader}>
@@ -147,8 +146,9 @@ const styles = StyleSheet.create({
   listInner: { flex: 1 },
   container: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
   listHeader: { gap: spacing.md, marginBottom: spacing.md },
-  grid: { flexDirection: 'row', gap: spacing.md },
-  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md },
+  // FlashList v2 has no columnWrapperStyle; the cell padding below is the
+  // half-gutter (two cells give an 8px gap), matching search/category grids.
+  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

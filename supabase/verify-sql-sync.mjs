@@ -1392,6 +1392,10 @@ const hexLiterals = []
 const themeSniffs = []
 for (const file of UI_FILES) {
   if (file.startsWith('src/constants/')) continue
+  // The *-html.ts builders are print documents, not app UI: fixed ink-on-paper
+  // colours are the design (a dark-mode invoice would be a bug), so the app
+  // palette rule does not apply to them. Every screen/component still scans.
+  if (/src\/lib\/[^/]+-html\.ts$/.test(file)) continue
   // Comments are stripped first, and this is why the two checks below cannot simply look
   // for `#` in the raw source. The explanations written next to these very fixes quote the
   // old hex values — `#111A17`, `#1A2420`, `#3D4A46` — so a naive scan reported the

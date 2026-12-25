@@ -21,7 +21,7 @@
  */
 
 import { config } from '../constants/config'
-import { toDate } from '../utils/date'
+import { formatDateLongDhaka } from '../utils/date'
 import type { Order } from '../types/order'
 
 /** Two-decimal money formatting used inside the invoice PDF. */
@@ -41,31 +41,111 @@ export const money = (value: number): string => {
 export const businessAddress: string | null = null;
 
 /**
- * Original (pre-discount) unit price, derived from the stored final unit price and
- * the stored discount percent. When no discount applies, original == final.
+ * A4 page size handed to expo-print, in points (72 ppi).
  *
- * Floating-point division is rounded to 2dp so the backwards computation lands on a
- * clean amount (e.g. final 90 with 10% discount -> original 100).
+ * expo-print's Android implementation converts width/height to a physical
+ * media size at 72 ppi (`width / (72/1000)` mils), so the values are points,
+ * not CSS pixels. Passing 794x1123 (A4 at 96 dpi) therefore created an
+ * ~11.0in x 15.6in page: the 210mm (595pt) of A4 content filled only about
+ * 75% of the width and every CSS `px` font shrank by a further 72/96. A4 is
+ * 595.28 x 841.89 pt, hence 595 x 842.
+ */
+export const A4_PRINT_SIZE = { width: 595, height: 842 } as const;
+
+const round2 = (value: number): number => Number(value.toFixed(2));
+
+const hasSnapshot = (item: { originalUnitPrice?: number }): boolean =>
+  item.originalUnitPrice != null && Number.isFinite(Number(item.originalUnitPrice));
+
+/**
+ * Original (pre-discount) unit price. The stored snapshot
+ * (`originalUnitPrice`, written by create_order since the snapshot
+ * migration) wins. Without a snapshot it is reconstructed from the stored
+ * final unit price and discount percent, rounded to 2dp so the backwards
+ * computation lands on a clean amount (final 90 at 10% off -> original 100).
+ *
+ * Returns `null` only when neither source can produce a value: no snapshot
+ * and a 100% discount (division by zero) or an unknown percent. Callers
+ * display that as an explicit unknown instead of a fabricated price.
+ * A known 0% discount means original == final.
  */
 export function originalUnitPrice(item: {
   unitPrice: number;
-  discountPercent: number;
+  discountPercent?: number;
   originalUnitPrice?: number;
-}): number {
+}): number | null {
   const { unitPrice, discountPercent } = item;
-  if (item.originalUnitPrice != null && Number.isFinite(item.originalUnitPrice)) {
-    return item.originalUnitPrice;
-  }
-  // A 100% discount is valid; dividing by (1 - 1) would print "৳ Infinity".
-  if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return unitPrice;
-  return Number((unitPrice / (1 - discountPercent / 100)).toFixed(2));
+  if (hasSnapshot(item)) return Number(item.originalUnitPrice);
+  if (discountPercent == null || !Number.isFinite(discountPercent)) return null;
+  if (discountPercent === 0) return unitPrice;
+  // A 100% discount is valid; dividing by (1 - 1) would print "Infinity".
+  if (discountPercent < 0 || discountPercent >= 100) return null;
+  return round2(unitPrice / (1 - discountPercent / 100));
 }
 
-/** Discount (savings) per unit = original - final. */
-export function discountUnitPrice(item: { unitPrice: number; discountPercent: number }): number {
-  const { unitPrice, discountPercent } = item;
-  if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return 0;
-  return Number((originalUnitPrice(item) - unitPrice).toFixed(2));
+/**
+ * Discount (savings) per unit = original - final. The amount saved, not the
+ * discounted price (the invoice's "Discount Price" column shows the
+ * discounted unit price; see `priceCells`). Returns 0 when there is no
+ * discount or when the original price is unknowable from stored data —
+ * aggregates use this, so an unknown legacy discount contributes nothing
+ * rather than a made-up figure.
+ */
+export function discountUnitPrice(item: {
+  unitPrice: number;
+  discountPercent?: number;
+  originalUnitPrice?: number;
+}): number {
+  const original = originalUnitPrice(item);
+  if (original == null) return 0;
+  return round2(Math.max(0, original - Number(item.unitPrice || 0)));
+}
+
+/**
+ * Persisted line total when the snapshot carries a non-zero one, otherwise
+ * unit price x quantity. A stored `0` with a priced item is a missing
+ * legacy total (the mapper defaults an absent total to 0), not a free item;
+ * a genuine 100%-discount line has unit price 0 and still computes to 0.
+ */
+export function lineTotalOf(item: {
+  unitPrice: number;
+  quantity: number;
+  total: number;
+}): number {
+  const stored = Number(item.total);
+  if (Number.isFinite(stored) && stored !== 0) return round2(stored);
+  return round2(Number(item.unitPrice || 0) * Number(item.quantity || 0));
+}
+
+/**
+ * The four price cells of an order line, shared by the invoice and the
+ * customer statement so both documents always agree.
+ *
+ * "Discount Price" is the discounted unit price (what one unit was charged
+ * after the percentage came off) — that is the meaning the approved invoice
+ * layout uses, with "Final Price" being that unit price x quantity. A known
+ * zero discount therefore renders as `0%` with the unit price in both price
+ * columns, never a dash. A dash appears only where the stored snapshot
+ * genuinely has no value (percent never captured, or a 100% discount whose
+ * original price predates the snapshot column).
+ */
+export function priceCells(item: {
+  unitPrice: number;
+  discountPercent?: number;
+  originalUnitPrice?: number;
+  quantity: number;
+  total: number;
+}): { originalPrice: string; discountPercent: string; discountPrice: string; finalPrice: string } {
+  const finalUnit = Number(item.unitPrice || 0);
+  const original = originalUnitPrice(item);
+  const percentKnown = item.discountPercent != null && Number.isFinite(Number(item.discountPercent));
+
+  return {
+    originalPrice: original == null ? '—' : money(original),
+    discountPercent: percentKnown ? `${Number(item.discountPercent)}%` : '—',
+    discountPrice: money(finalUnit),
+    finalPrice: money(lineTotalOf(item)),
+  };
 }
 
 /** Escapes text for safe placement inside HTML attributes / text nodes. */
@@ -84,17 +164,7 @@ export function buildInvoiceHtml(order: Order): string {
   const businessName = esc(config.appName);
 
   const orderNumber = esc(order.orderNumber || '—');
-  const parsedOrderDate = order.createdAt ? toDate(order.createdAt) : null;
-  const orderDate = esc(
-    parsedOrderDate
-      ? new Intl.DateTimeFormat('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-          timeZone: 'Asia/Dhaka',
-        }).format(parsedOrderDate)
-      : '—',
-  );
+  const orderDate = esc(order.createdAt ? formatDateLongDhaka(order.createdAt) : '—');
   const paymentLabel = order.paymentMethod
     ? order.paymentMethod.toLowerCase().replace(/_/g, ' ')
     : '—';
@@ -106,24 +176,15 @@ export function buildInvoiceHtml(order: Order): string {
   // order's stored subtotal (source of truth); per-row figures are computed from the
   // item snapshot so the Discount Price / Final Price columns are accurate.
   const rows = items.map((item) => {
-    const finalUnit = Number(item.unitPrice || 0);
-    const quantity = Number(item.quantity || 0);
-    const discountPercent = Number(item.discountPercent || 0);
-    const originalUnit = originalUnitPrice(item);
-
-    const lineFinal = finalUnit * quantity;
-
+    const cells = priceCells(item);
     return {
       productName: esc(item.productName || 'Unnamed product'),
-      quantity: String(quantity),
-      originalPrice: money(originalUnit),
-      discountPercent: discountPercent ? `${discountPercent}%` : '—',
-      // Discount Price is the discounted unit price; Final Price is the
-      // actual line amount (unit price × quantity), as shown in the approved
-      // customer reference. The persisted line total is the historical source.
-      discountPrice: discountPercent > 0 ? money(finalUnit) : '—',
-      finalPrice: money(Number(item.total ?? lineFinal)),
-      lineFinal: money(Number(item.total ?? lineFinal)),
+      quantity: String(Number(item.quantity || 0)),
+      originalPrice: cells.originalPrice,
+      discountPercent: cells.discountPercent,
+      discountPrice: cells.discountPrice,
+      finalPrice: cells.finalPrice,
+      lineFinal: cells.finalPrice,
     };
   });
 
@@ -165,38 +226,38 @@ export function buildInvoiceHtml(order: Order): string {
   }
   body {
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 9.5px;
+    font-size: 10pt;
     color: #0a0a0a;
     margin: 0;
     padding: 0;
-    line-height: 1.35;
+    line-height: 1.45;
   }
   .page {
     width: 210mm;
     min-height: 297mm;
-    padding: 8mm 18mm 16mm;
+    padding: 12mm 12mm 14mm;
     background: #ffffff;
   }
   .brand {
     text-align: center;
-    font-size: 18px;
+    font-size: 20pt;
     font-weight: 700;
     letter-spacing: 0;
-    margin-bottom: 40px;
+    margin-bottom: 30px;
   }
   .brand-small {
     text-align: center;
-    font-size: 8px;
+    font-size: 8pt;
     color: #555555;
     letter-spacing: 0.5px;
     margin-bottom: 14px;
   }
   .invoice-heading {
-    font-size: 25px;
+    font-size: 24pt;
     font-weight: 700;
     letter-spacing: 0;
     text-align: left;
-    margin: 0 0 24px;
+    margin: 0 0 20px;
   }
   .info {
     display: flex;
@@ -213,16 +274,17 @@ export function buildInvoiceHtml(order: Order): string {
     flex: 1.15;
   }
   .customer-name {
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 11.5pt;
+    font-weight: 700;
     color: #111111;
     margin: 0 0 3px;
   }
   .customer-address {
-    font-size: 10px;
-    line-height: 1.45;
+    font-size: 10pt;
+    line-height: 1.5;
     color: #222222;
     white-space: normal;
+    overflow-wrap: break-word;
   }
   .order-col {
     flex: 1;
@@ -230,12 +292,12 @@ export function buildInvoiceHtml(order: Order): string {
   .order-row {
     display: flex;
     gap: 12px;
-    font-size: 10px;
-    line-height: 1.45;
-    margin: 0 0 3px;
+    font-size: 10pt;
+    line-height: 1.5;
+    margin: 0 0 4px;
   }
   .order-label {
-    flex: 0 0 122px;
+    flex: 0 0 128px;
     color: #222222;
   }
   .order-value {
@@ -250,17 +312,17 @@ export function buildInvoiceHtml(order: Order): string {
     margin-bottom: 18px;
   }
   table.invoice-table th:nth-child(1),
-  table.invoice-table td:nth-child(1) { width: 25%; }
+  table.invoice-table td:nth-child(1) { width: 27%; }
   table.invoice-table th:nth-child(2),
-  table.invoice-table td:nth-child(2) { width: 10%; }
+  table.invoice-table td:nth-child(2) { width: 9%; }
   table.invoice-table th:nth-child(3),
   table.invoice-table td:nth-child(3) { width: 15%; }
   table.invoice-table th:nth-child(4),
-  table.invoice-table td:nth-child(4) { width: 14%; }
+  table.invoice-table td:nth-child(4) { width: 12%; }
   table.invoice-table th:nth-child(5),
-  table.invoice-table td:nth-child(5) { width: 18%; }
+  table.invoice-table td:nth-child(5) { width: 17%; }
   table.invoice-table th:nth-child(6),
-  table.invoice-table td:nth-child(6) { width: 18%; }
+  table.invoice-table td:nth-child(6) { width: 20%; }
   table.invoice-table thead { display: table-header-group; }
   table.invoice-table tr { page-break-inside: avoid; break-inside: avoid; }
   table.invoice-table thead tr {
@@ -268,13 +330,14 @@ export function buildInvoiceHtml(order: Order): string {
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.invoice-table th {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     letter-spacing: 0;
     color: #222222;
-    padding: 6px 4px;
+    padding: 7px 6px;
     text-align: left;
     border-bottom: 1.5px solid #0a0a0a;
+    line-height: 1.3;
   }
   table.invoice-table th.quantity,
   table.invoice-table td.quantity { text-align: center; }
@@ -294,12 +357,14 @@ export function buildInvoiceHtml(order: Order): string {
     border-bottom: none;
   }
   table.invoice-table td {
-    font-size: 8.5px;
-    padding: 5px 4px;
+    font-size: 9.5pt;
+    padding: 7px 6px;
     vertical-align: top;
+    line-height: 1.4;
   }
   table.invoice-table td.product {
     text-align: left;
+    overflow-wrap: break-word;
   }
   table.invoice-table td.quantity {
     text-align: center;
@@ -315,13 +380,13 @@ export function buildInvoiceHtml(order: Order): string {
     display: flex;
     justify-content: flex-end;
     width: 100%;
-    font-size: 9px;
-    padding: 3px 0;
+    font-size: 10pt;
+    padding: 4px 0;
   }
   .totals-row .label {
-    min-width: 90px;
+    min-width: 110px;
     text-align: right;
-    margin-right: 10px;
+    margin-right: 12px;
     color: #333333;
   }
   .totals-row .value {
@@ -344,11 +409,11 @@ export function buildInvoiceHtml(order: Order): string {
   .totals-row.total .value {
     font-weight: 700;
     color: #0a0a0a;
-    font-size: 10px;
+    font-size: 12pt;
   }
   .footer {
     margin-top: 24px;
-    font-size: 7px;
+    font-size: 8pt;
     color: #777777;
     text-align: center;
     border-top: 0.5px solid #dddddd;
@@ -367,7 +432,7 @@ export function buildInvoiceHtml(order: Order): string {
     <div class="info">
       <div class="info-col customer-col">
         <div class="customer-name">${esc(order.customerName || '—')}</div>
-        ${order.address ? `<div class="customer-address">${esc(order.address).replace(/,\s*/g, '<br>')}</div>` : ''}
+        ${order.address ? `<div class="customer-address">${esc(order.address)}</div>` : ''}
       </div>
       <div class="info-col order-col">
         <div class="order-row"><span class="order-label">Order Number:</span><span class="order-value">${orderNumber}</span></div>

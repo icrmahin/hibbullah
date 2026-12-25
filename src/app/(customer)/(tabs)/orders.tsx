@@ -79,7 +79,6 @@ export default function CustomerOrdersScreen() {
             />
           </View>
         )}
-        columnWrapperStyle={listColumns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
         ListFooterComponent={
           error ? <ErrorState message={error} onRetry={reload} />
@@ -96,7 +95,7 @@ export default function CustomerOrdersScreen() {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },
-  gridRow: { gap: spacing.md },
-  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md },
+  // FlashList v2 has no columnWrapperStyle; cell padding is the half-gutter.
+  gridItem: { flex: 1, minWidth: 0, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
 
 });

@@ -13,7 +13,7 @@
 
 import { printToFileAsync } from 'expo-print'
 import * as Sharing from 'expo-sharing'
-import { buildInvoiceHtml } from './invoice-html'
+import { A4_PRINT_SIZE, buildInvoiceHtml } from './invoice-html'
 import type { Order } from '../types/order'
 
 /**
@@ -31,10 +31,11 @@ export async function generateAndShareInvoice(order: Order): Promise<string> {
   try {
     const result = await printToFileAsync({
       html,
-      // A4 at ~96dpi -> width 794px, height 1123px. Print engine scales to A4
-      // regardless; these guide the layout.
-      width: 794,
-      height: 1123,
+      // expo-print interprets width/height as points at 72 ppi, and A4 is
+      // 595 x 842 pt. (794 x 1123 would be A4 at 96 dpi and produces an
+      // oversized page on which the invoice fills only ~75% of the width.)
+      width: A4_PRINT_SIZE.width,
+      height: A4_PRINT_SIZE.height,
     });
     fileUri = result.uri;
   } catch (err) {

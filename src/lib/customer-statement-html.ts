@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, originalUnitPrice, esc } from './invoice-html'
+import { money, priceCells, esc } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer shape needed by the statements. */
@@ -61,20 +61,16 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
 
   const rowsHtml = items
     .map((item) => {
-      const finalUnit = Number(item.unitPrice || 0)
-      const quantity = Number(item.quantity || 0)
-      const discountPercent = Number(item.discountPercent || 0)
-      const originalUnit = originalUnitPrice(item)
-      const lineFinal = Number(item.total ?? finalUnit * quantity)
+      const cells = priceCells(item)
 
       return `
     <tr>
       <td class="product">${escText(item.productName || 'Unnamed product')}</td>
-      <td class="quantity">${quantity}</td>
-      <td class="price">${money(originalUnit)}</td>
-      <td class="price">${discountPercent ? `${discountPercent}%` : '—'}</td>
-      <td class="price">${discountPercent > 0 ? money(finalUnit) : '—'}</td>
-      <td class="price final">${money(lineFinal)}</td>
+      <td class="quantity">${Number(item.quantity || 0)}</td>
+      <td class="price">${cells.originalPrice}</td>
+      <td class="price">${cells.discountPercent}</td>
+      <td class="price">${cells.discountPrice}</td>
+      <td class="price final">${cells.finalPrice}</td>
     </tr>`
     })
     .join('')
@@ -184,7 +180,7 @@ export function buildCustomerStatementHtml(params: {
   * { box-sizing: border-box; }
   body {
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 9.5px;
+    font-size: 10pt;
     color: #0a0a0a;
     margin: 0;
     padding: 0;
@@ -192,19 +188,18 @@ export function buildCustomerStatementHtml(params: {
   }
   .page {
     width: 210mm;
-    min-height: 297mm;
-    padding: 20mm 18mm 16mm 18mm;
+    padding: 12mm 12mm 14mm;
     background: #ffffff;
   }
   .brand {
     text-align: center;
-    font-size: 20px;
+    font-size: 18pt;
     font-weight: 700;
     letter-spacing: 1px;
     margin-bottom: 2px;
   }
   .doc-title {
-    font-size: 17px;
+    font-size: 16pt;
     font-weight: 700;
     letter-spacing: 2px;
     text-align: center;
@@ -212,7 +207,7 @@ export function buildCustomerStatementHtml(params: {
   }
   .doc-subtitle {
     text-align: center;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #666666;
     margin-bottom: 14px;
   }
@@ -224,30 +219,30 @@ export function buildCustomerStatementHtml(params: {
     background: #fafafa;
   }
   .customer-name {
-    font-size: 13px;
+    font-size: 12.5pt;
     font-weight: 700;
     margin: 0 0 4px 0;
   }
   .customer-meta {
-    font-size: 8px;
+    font-size: 9pt;
     color: #444444;
     margin: 0 0 2px 0;
   }
   .reporting-period {
     text-align: center;
-    font-size: 8.5px;
+    font-size: 9.5pt;
     font-weight: 700;
     color: #333333;
     margin: 2px 0 14px 0;
   }
   .generated-at {
     text-align: right;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #777777;
     margin-bottom: 12px;
   }
   .section-title {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 1px;
     color: #444444;
@@ -261,7 +256,8 @@ export function buildCustomerStatementHtml(params: {
     border-radius: 6px;
     padding: 10px 12px;
     margin-bottom: 12px;
-    page-break-inside: avoid;
+    /* No break-inside: avoid here: an order taller than one page must be
+       allowed to flow (rows keep together and the header repeats). */
   }
   .order-last {
     margin-bottom: 0;
@@ -273,18 +269,18 @@ export function buildCustomerStatementHtml(params: {
     margin-bottom: 8px;
   }
   .order-id {
-    font-size: 11px;
+    font-size: 11pt;
     font-weight: 700;
   }
   .order-meta {
-    font-size: 8px;
+    font-size: 9pt;
     color: #444444;
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
   }
   .status {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 3px;
@@ -303,23 +299,23 @@ export function buildCustomerStatementHtml(params: {
   table.order-table thead { display: table-header-group; }
   table.order-table tr { page-break-inside: avoid; break-inside: avoid; }
   table.order-table th:nth-child(1),
-  table.order-table td:nth-child(1) { width: 25%; }
+  table.order-table td:nth-child(1) { width: 27%; }
   table.order-table th:nth-child(2),
-  table.order-table td:nth-child(2) { width: 10%; }
+  table.order-table td:nth-child(2) { width: 9%; }
   table.order-table th:nth-child(3),
   table.order-table td:nth-child(3) { width: 15%; }
   table.order-table th:nth-child(4),
-  table.order-table td:nth-child(4) { width: 14%; }
+  table.order-table td:nth-child(4) { width: 12%; }
   table.order-table th:nth-child(5),
-  table.order-table td:nth-child(5) { width: 18%; }
+  table.order-table td:nth-child(5) { width: 17%; }
   table.order-table th:nth-child(6),
-  table.order-table td:nth-child(6) { width: 18%; }
+  table.order-table td:nth-child(6) { width: 20%; }
   table.order-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
   }
   table.order-table th {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     letter-spacing: 0;
     color: #222222;
@@ -337,6 +333,7 @@ export function buildCustomerStatementHtml(params: {
   table.order-table th.product,
   table.order-table td.product {
     text-align: left;
+    overflow-wrap: break-word;
   }
   table.order-table tbody tr {
     border-bottom: 0.5px solid #bbbbbb;
@@ -345,7 +342,7 @@ export function buildCustomerStatementHtml(params: {
     border-bottom: none;
   }
   table.order-table td {
-    font-size: 8.5px;
+    font-size: 9.5pt;
     padding: 4px 4px;
     vertical-align: top;
   }
@@ -359,7 +356,7 @@ export function buildCustomerStatementHtml(params: {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 8.5px;
+    font-size: 9.5pt;
     padding: 3px 0;
   }
   .order-summary-row .label {
@@ -396,7 +393,7 @@ export function buildCustomerStatementHtml(params: {
     page-break-inside: avoid;
   }
   .summary-title {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 1px;
     color: #444444;
@@ -408,7 +405,7 @@ export function buildCustomerStatementHtml(params: {
   .summary-row {
     display: flex;
     justify-content: space-between;
-    font-size: 9px;
+    font-size: 10pt;
     padding: 3px 0;
   }
   .summary-row .label {
@@ -425,11 +422,11 @@ export function buildCustomerStatementHtml(params: {
     font-weight: 700;
   }
   .summary-row.total .value {
-    font-size: 10px;
+    font-size: 10.5pt;
   }
   .empty {
     text-align: center;
-    font-size: 10px;
+    font-size: 10.5pt;
     color: #666666;
     padding: 30px 0;
   }
@@ -512,7 +509,7 @@ export function buildAllCustomersHtml(params: {
         : `<div class="empty">No orders placed.</div>`
 
       return `
-      <div class="customer-report" style="page-break-inside: avoid;">
+      <div class="customer-report">
         <div class="customer-header">
           <div class="customer-name">${escText(c.name)}</div>
           <div class="customer-meta">
@@ -553,7 +550,7 @@ export function buildAllCustomersHtml(params: {
   * { box-sizing: border-box; }
   body {
     font-family: "Sora", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 9.5px;
+    font-size: 10pt;
     color: #0a0a0a;
     margin: 0;
     padding: 0;
@@ -561,19 +558,18 @@ export function buildAllCustomersHtml(params: {
   }
   .page {
     width: 210mm;
-    min-height: 297mm;
-    padding: 20mm 18mm 16mm 18mm;
+    padding: 12mm 12mm 14mm;
     background: #ffffff;
   }
   .brand {
     text-align: center;
-    font-size: 20px;
+    font-size: 18pt;
     font-weight: 700;
     letter-spacing: 1px;
     margin-bottom: 2px;
   }
   .doc-title {
-    font-size: 17px;
+    font-size: 16pt;
     font-weight: 700;
     letter-spacing: 2px;
     text-align: center;
@@ -581,25 +577,25 @@ export function buildAllCustomersHtml(params: {
   }
   .doc-subtitle {
     text-align: center;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #666666;
     margin-bottom: 14px;
   }
   .generated-at {
     text-align: right;
-    font-size: 7.5px;
+    font-size: 8.5pt;
     color: #777777;
     margin-bottom: 12px;
   }
   .reporting-period {
     text-align: center;
-    font-size: 8.5px;
+    font-size: 9.5pt;
     font-weight: 700;
     color: #333333;
     margin-bottom: 14px;
   }
   .section-title {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 1px;
     color: #444444;
@@ -613,7 +609,7 @@ export function buildAllCustomersHtml(params: {
     border-radius: 6px;
     padding: 12px;
     margin-bottom: 14px;
-    page-break-inside: avoid;
+    /* A customer block can span several pages; never force it onto one. */
   }
   .customer-header {
     display: flex;
@@ -622,12 +618,12 @@ export function buildAllCustomersHtml(params: {
     margin-bottom: 8px;
   }
   .customer-name {
-    font-size: 12px;
+    font-size: 11.5pt;
     font-weight: 700;
     margin: 0;
   }
   .customer-meta {
-    font-size: 8px;
+    font-size: 9pt;
     color: #444444;
     margin: 2px 0 0 0;
     display: flex;
@@ -657,7 +653,7 @@ export function buildAllCustomersHtml(params: {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #0a0a0a;
-    font-size: 10px;
+    font-size: 10.5pt;
   }
   .summary {
     border: 1px solid #dddddd;
@@ -667,7 +663,7 @@ export function buildAllCustomersHtml(params: {
     page-break-inside: avoid;
   }
   .summary-title {
-    font-size: 10px;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 1px;
     color: #444444;
@@ -679,7 +675,7 @@ export function buildAllCustomersHtml(params: {
   .summary-row {
     display: flex;
     justify-content: space-between;
-    font-size: 9px;
+    font-size: 10pt;
     padding: 3px 0;
   }
   .summary-row .label {
@@ -696,7 +692,7 @@ export function buildAllCustomersHtml(params: {
     font-weight: 700;
   }
   .summary-row.total .value {
-    font-size: 10px;
+    font-size: 10.5pt;
   }
   .orders-list .order-table th.quantity,
   .orders-list .order-table td.quantity,
@@ -715,12 +711,12 @@ export function buildAllCustomersHtml(params: {
     border-bottom: none;
   }
   .orders-list .order-table td {
-    font-size: 8.5px;
+    font-size: 9.5pt;
     padding: 4px 4px;
     vertical-align: top;
   }
   .orders-list .order-table th {
-    font-size: 7.5px;
+    font-size: 8.5pt;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -731,8 +727,31 @@ export function buildAllCustomersHtml(params: {
   }
   .orders-list .order-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin: 6px 0 6px 0;
+  }
+  .orders-list .order-table thead { display: table-header-group; }
+  .orders-list .order-table tr { page-break-inside: avoid; break-inside: avoid; }
+  .orders-list .order-table th:nth-child(1),
+  .orders-list .order-table td:nth-child(1) { width: 27%; }
+  .orders-list .order-table th:nth-child(2),
+  .orders-list .order-table td:nth-child(2) { width: 9%; }
+  .orders-list .order-table th:nth-child(3),
+  .orders-list .order-table td:nth-child(3) { width: 15%; }
+  .orders-list .order-table th:nth-child(4),
+  .orders-list .order-table td:nth-child(4) { width: 12%; }
+  .orders-list .order-table th:nth-child(5),
+  .orders-list .order-table td:nth-child(5) { width: 17%; }
+  .orders-list .order-table th:nth-child(6),
+  .orders-list .order-table td:nth-child(6) { width: 20%; }
+  .orders-list .order-table td.product {
+    text-align: left;
+    overflow-wrap: break-word;
+  }
+  .orders-list .order-table td.price {
+    text-align: right;
+    white-space: nowrap;
   }
   .orders-list .order-table thead tr {
     border-top: 1.5px solid #0a0a0a;

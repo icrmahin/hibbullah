@@ -33,7 +33,9 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   CONFIRMED: ['PROCESSING', 'CANCELLED'],
   PROCESSING: ['OUT_FOR_DELIVERY', 'CANCELLED'],
   OUT_FOR_DELIVERY: ['DELIVERED'],
-  DELIVERED: ['RETURNED'],
+  // No DELIVERED -> RETURNED: that transition restocked nothing and skewed
+  // profit. Items coming back go through return requests instead.
+  DELIVERED: [],
   CANCELLED: [],
   RETURNED: [],
 };

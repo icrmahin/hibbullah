@@ -25,7 +25,12 @@ export default function AdminAddProductScreen() {
         onUploadImage={(localUri, slot, productId) => uploadProductImage(localUri, productId, slot)}
         submitLabel="Save medicine"
         onSubmit={async (input) => {
-          await createProduct(input);
+          // The form requires a stock value when creating (it is optional only
+          // on edit, where untouched means "leave unchanged"), so a missing
+          // one here is a form bug, not a zero to invent.
+          if (input.stock === undefined)
+            throw new Error("Write how many you have.");
+          await createProduct({ ...input, stock: input.stock });
           router.replace("/(admin)/products");
         }}
       />

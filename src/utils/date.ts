@@ -109,6 +109,22 @@ export const formatDate = (
 export const formatShortDate = (value: string | Date): string =>
   formatDate(value, { month: "short", day: "numeric" });
 
+/**
+ * Long-form calendar date in the shop's timezone ("September 27, 2026").
+ * The invoice prints this exact shape, so it lives here — the one module
+ * allowed to call `Intl` directly — rather than inside the PDF builder.
+ */
+export const formatDateLongDhaka = (value: string | Date): string => {
+  const date = toDate(value);
+  if (!date) return UNKNOWN_DATE;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "Asia/Dhaka",
+  }).format(date);
+};
+
 export const formatDateTime = (value: string | Date): string => {
   const date = toDate(value);
   if (!date) return UNKNOWN_DATE;

@@ -135,6 +135,55 @@ try {
   ok('original unit price is reconstructed with the stored discount percentage',
     multiHtml.includes('<td class="price">100.00 TK</td>'))
 
+  // Brief cases 1, 4 and 5: no discount shows a real 0% (not a dash), a mixed
+  // order shows both rows correctly, and the delivery fee reconciles.
+  ok('a genuinely undiscounted item shows 0% and its unit price, not dashes',
+    html(invoiceHtml).includes('<td class="price">0%</td>') &&
+    html(invoiceHtml).includes('<td class="price">90.00 TK</td>'))
+  const mixedHtml = html(invoice.buildInvoiceHtml(mkOrder({
+    subtotal: 1066, discount: 0, deliveryFee: 80, total: 1146,
+    items: [
+      { id: 'i1', productId: 'p1', productName: 'Napa 500mg', quantity: 10, unitPrice: 90, discountPercent: 0, total: 900 },
+      { id: 'i2', productId: 'p2', productName: 'Voligel', quantity: 2, unitPrice: 83, originalUnitPrice: 100, discountPercent: 17, total: 166 },
+    ],
+  })))
+  ok('a mixed order reconciles line totals, subtotal, delivery fee and total',
+    mixedHtml.includes('<td class="price">0%</td>') &&
+    mixedHtml.includes('<td class="price">17%</td>') &&
+    mixedHtml.includes('1,066.00 TK') &&
+    mixedHtml.includes('80.00 TK') &&
+    mixedHtml.includes('1,146.00 TK'))
+
+  // Brief case 6: a legacy line whose discount was never captured must show
+  // an explicit unknown, not a fabricated 0% or an invented original price.
+  const legacyHtml = html(invoice.buildInvoiceHtml(mkOrder({
+    subtotal: 166, discount: 0, deliveryFee: 0, total: 166,
+    items: [{
+      id: 'i9', productId: 'p9', productName: 'Legacy item',
+      quantity: 2, unitPrice: 83, total: 166,
+    }],
+  })))
+  ok('a legacy line with no captured discount shows unknowns, not invented values',
+    legacyHtml.includes('<td class="price">—</td>') &&
+    !legacyHtml.includes('<td class="price">0%</td>') &&
+    legacyHtml.includes('<td class="price">83.00 TK</td>') &&
+    legacyHtml.includes('<td class="price final">166.00 TK</td>'))
+
+  // Layout regression: expo-print sizes pages in points at 72 ppi, so A4 is
+  // 595x842pt. 794x1123 (96-dpi pixels) made an oversized page the invoice
+  // filled only ~75% of, and px fonts printed at ~5-7pt.
+  const invoiceWrapperSrc = read('src/lib/invoice.ts')
+  ok('all PDF wrappers print at true A4 point size (595x842)',
+    invoice.A4_PRINT_SIZE?.width === 595 && invoice.A4_PRINT_SIZE?.height === 842 &&
+    /A4_PRINT_SIZE\.width/.test(invoiceWrapperSrc) &&
+    /A4_PRINT_SIZE\.width/.test(statementSrc) &&
+    /A4_PRINT_SIZE\.width/.test(financialSrc) &&
+    !/width:\s*794/.test(invoiceWrapperSrc + statementSrc + financialSrc))
+  ok('invoice uses readable print typography and full page width',
+    invoiceHtml.includes('font-size: 10pt') &&
+    invoiceHtml.includes('padding: 12mm 12mm 14mm') &&
+    !invoiceHtml.includes('font-size: 7.5px'))
+
   console.log('\n=== customer statement ===')
   const statementHtml = statement.buildCustomerStatementHtml({
     customer: { id: 'c1', name: 'Rahim Ahmed' },
@@ -149,6 +198,9 @@ try {
     html(statementHtml).includes('980.00'))
   ok('statement line total includes quantity',
     html(statementHtml).includes('<td class="price final">900.00 TK</td>'))
+  ok('statement shows a real 0% for undiscounted items, not a dash',
+    html(statementHtml).includes('<td class="price">0%</td>') &&
+    html(statementHtml).includes('<td class="price">90.00 TK</td>'))
   ok('statement exposes subtotal, delivery fee and charged total separately',
     html(statementHtml).includes('Subtotal') &&
     html(statementHtml).includes('900.00 TK') &&
