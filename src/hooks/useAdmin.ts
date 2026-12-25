@@ -205,6 +205,7 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
   const loadOrders = useCallback(async () => {
     const requestId = ++requestIdRef.current
     loadingMoreRef.current = false
+    setLoadingMore(false)
     setLoading(true)
     setError(null)
     try {
