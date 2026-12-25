@@ -47,8 +47,15 @@ export const businessAddress: string | null = null;
  * Floating-point division is rounded to 2dp so the backwards computation lands on a
  * clean amount (e.g. final 90 with 10% discount -> original 100).
  */
-export function originalUnitPrice(item: { unitPrice: number; discountPercent: number }): number {
+export function originalUnitPrice(item: {
+  unitPrice: number;
+  discountPercent: number;
+  originalUnitPrice?: number;
+}): number {
   const { unitPrice, discountPercent } = item;
+  if (item.originalUnitPrice != null && Number.isFinite(item.originalUnitPrice)) {
+    return item.originalUnitPrice;
+  }
   // A 100% discount is valid; dividing by (1 - 1) would print "৳ Infinity".
   if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return unitPrice;
   return Number((unitPrice / (1 - discountPercent / 100)).toFixed(2));
