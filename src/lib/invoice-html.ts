@@ -88,7 +88,6 @@ export function buildInvoiceHtml(order: Order): string {
     const quantity = Number(item.quantity || 0);
     const discountPercent = Number(item.discountPercent || 0);
     const originalUnit = originalUnitPrice(item);
-    const discountUnit = discountUnitPrice(item);
 
     const lineFinal = finalUnit * quantity;
 
