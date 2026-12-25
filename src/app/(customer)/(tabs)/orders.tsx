@@ -81,10 +81,13 @@ export default function CustomerOrdersScreen() {
         )}
         columnWrapperStyle={listColumns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
-        ListHeaderComponent={error ? <ErrorState message={error} onRetry={reload} /> : null}
+        ListFooterComponent={
+          error ? <ErrorState message={error} onRetry={reload} />
+            : loadingMore ? <LoadingState label="Loading more orders" />
+              : null
+        }
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <LoadingState label="Loading more orders" /> : null}
         showsVerticalScrollIndicator={false}
       />
     </Screen>
