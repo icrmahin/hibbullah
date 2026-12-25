@@ -19,6 +19,7 @@ export function useOrders() {
   const loadOrders = useCallback(async () => {
     const requestId = ++requestIdRef.current
     setLoading(true)
+    setLoadingMore(false)
     setError(null)
     loadingMoreRef.current = false
     try {
