@@ -426,9 +426,3 @@ export function buildSalesReportHtml(params: {
 `
 }
 
-/** Helper: original unit price derived from stored final price + discount percent. */
-export function originalUnitPrice(item: { unitPrice: number; discountPercent: number }): number {
-  const { unitPrice, discountPercent } = item
-  if (!discountPercent || discountPercent <= 0 || discountPercent >= 100) return unitPrice
-  return Number((unitPrice / (1 - discountPercent / 100)).toFixed(2))
-}
