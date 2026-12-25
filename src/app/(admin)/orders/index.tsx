@@ -13,6 +13,7 @@ import ErrorState from '../../../components/common/ErrorState';
 import { useThemeColors } from '../../../providers/ThemeProvider';
 import { useResponsive } from '../../../hooks/useResponsive';
 import { useAdminOrders } from '../../../hooks/useAdmin';
+import { useBottomInset } from '../../../hooks/useBottomInset';
 import spacing from '../../../constants/spacing';
 import { fontFamily, fontSize, lineHeight } from '../../../constants/typography';
 import { radius } from '../../../constants/sizes';
@@ -84,6 +85,13 @@ export default function AdminOrdersScreen() {
       </Screen>
     );
   }
+  if (error && orders.length === 0) {
+    return (
+      <Screen header={<ScreenHeader title="Orders" subtitle={time + ' · live'} />}>
+        <ErrorState message={error} onRetry={reload} />
+      </Screen>
+    );
+  }
   return (
     <Screen header={<ScreenHeader title="Orders" subtitle={listSubtitle} />}>
       <ResponsiveContainer sidebarAware style={styles.listContainer} innerStyle={styles.listInner}>
@@ -98,7 +106,7 @@ export default function AdminOrdersScreen() {
             </View>
           )}
           columnWrapperStyle={listColumns > 1 ? styles.grid : undefined}
-          contentContainerStyle={styles.container}
+          contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
           ListHeaderComponent={
             <View style={styles.listHeader}>
               <SearchBar
@@ -107,7 +115,6 @@ export default function AdminOrdersScreen() {
                 placeholder="Search order or customer"
               />
               {loading ? <LoadingState label="Updating orders" /> : null}
-              {error ? <ErrorState message={error} onRetry={reload} /> : null}
             </View>
           }
           ListEmptyComponent={
@@ -121,7 +128,9 @@ export default function AdminOrdersScreen() {
             />
           }
           ListFooterComponent={
-            loadingMore ? <LoadingState label="Loading more orders" /> : null
+            error ? <ErrorState message={error} onRetry={reload} />
+              : loadingMore ? <LoadingState label="Loading more orders" />
+                : null
           }
           onEndReached={!loading && hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.4}
