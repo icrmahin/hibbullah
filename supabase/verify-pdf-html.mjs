@@ -149,6 +149,13 @@ try {
     html(statementHtml).includes('980.00'))
   ok('statement line total includes quantity',
     html(statementHtml).includes('<td class="price final">900.00 TK</td>'))
+  ok('statement exposes subtotal, delivery fee and charged total separately',
+    html(statementHtml).includes('Subtotal') &&
+    html(statementHtml).includes('900.00 TK') &&
+    html(statementHtml).includes('Delivery fee') &&
+    html(statementHtml).includes('80.00 TK') &&
+    html(statementHtml).includes('Order total') &&
+    html(statementHtml).includes('980.00 TK'))
 
   console.log('\n=== sales report ===')
   const cancelled = mkOrder({
