@@ -187,6 +187,29 @@ export default function AdminDashboardScreen() {
       >
         <ResponsiveContainer sidebarAware maxWidth={isWide ? 1200 : 960}>
           <View style={styles.page}>
+            <View style={[styles.commandHero, { backgroundColor: colors.hero }]}>
+              <View style={styles.commandHeroTop}>
+                <View style={styles.commandHeroEyebrow}>
+                  <View style={[styles.commandHeroDot, { backgroundColor: colors.highlight }]} />
+                  <Text style={[styles.commandHeroLabel, { color: colors.highlight }]}>PHARMACY OPERATIONS</Text>
+                </View>
+                <Text style={[styles.commandHeroDate, { color: colors.textInverse }]}>{time}</Text>
+              </View>
+              <Text style={[styles.commandHeroTitle, { color: colors.textInverse }]}>Your pharmacy.{"\n"}In clear view.</Text>
+              <View style={styles.commandHeroBottom}>
+                <Text style={[styles.commandHeroCopy, { color: colors.textInverse }]}>
+                  {fixNow.length === 0 ? "Everything is under control today." : `${fixNow.length} priority ${fixNow.length === 1 ? "item needs" : "items need"} your attention today.`}
+                </Text>
+                <Pressable
+                  onPress={() => fixNow[0] ? fixNow[0].onPress() : open("/(admin)/products/add")}
+                  style={[styles.commandHeroAction, { backgroundColor: colors.highlight }]}
+                  android_ripple={{ color: colors.ripple.neutral }}
+                >
+                  <Text style={[styles.commandHeroActionText, { color: colors.textOnHighlight }]}>{fixNow.length ? "Review" : "Add product"}</Text>
+                  <Icon name="arrow-forward" size={16} color={colors.textOnHighlight} />
+                </Pressable>
+              </View>
+            </View>
             {/* ===== Hero 4 — Sales > Earning > Orders > Stock ===== */}
             <View style={styles.heroGrid}>
               {/* Sales — primary */}
@@ -443,7 +466,23 @@ const styles = StyleSheet.create({
   // Horizontal padding belongs to ResponsiveContainer, so the 16px gutter exists once.
   scroll: { paddingTop: spacing.sm, gap: spacing.md },
   stateScroll: { flexGrow: 1 },
-  page: { gap: spacing.md },
+  page: { gap: spacing.lg },
+  commandHero: {
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
+    overflow: "hidden",
+  },
+  commandHeroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  commandHeroEyebrow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  commandHeroDot: { width: 7, height: 7, borderRadius: 4 },
+  commandHeroLabel: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.tiny, letterSpacing: 1.1 },
+  commandHeroDate: { fontFamily: fontFamily.pjsMedium, fontSize: fontSize.tiny, opacity: 0.76 },
+  commandHeroTitle: { fontFamily: fontFamily.soraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7 },
+  commandHeroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  commandHeroCopy: { flex: 1, fontFamily: fontFamily.pjsMedium, fontSize: fontSize.caption, lineHeight: 18, opacity: 0.82 },
+  commandHeroAction: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: 40, borderRadius: radius.pill },
+  commandHeroActionText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.caption },
   heroGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   heroCard: { flexGrow: 1, flexBasis: "46%", minHeight: 92, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xxs, overflow: "hidden" },
   heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

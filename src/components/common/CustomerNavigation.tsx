@@ -66,8 +66,8 @@ export default function CustomerNavigation() {
               accessibilityState={{ selected: active }}
             >
               <View style={styles.iconBadgeWrap}>
-                <View style={[styles.iconContainer, active && { backgroundColor: colors.primarySoft }]}>
-                  <Icon name={active ? item.activeIcon : item.icon} size={20} color={active ? colors.accent : colors.textMuted} />
+                <View style={[styles.iconContainer, active && { backgroundColor: colors.primary }]}>
+                  <Icon name={active ? item.activeIcon : item.icon} size={20} color={active ? colors.textInverse : colors.textMuted} />
                 </View>
                 {item.badge ? <CountBadge count={distinctCount} /> : null}
               </View>

@@ -94,10 +94,11 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
         compact && styles.compact,
         {
           backgroundColor: colors.backgroundAlt,
+          borderColor: colors.borderSoft,
         },
       ]}
     >
-      <View style={[styles.imageWrap, { backgroundColor: colors.background }]}>
+      <View style={[styles.imageWrap, { backgroundColor: colors.primarySoft }]}>
         <ProductImage
           uri={product.image || product.primaryImage}
           recyclingKey={product.id}
@@ -155,8 +156,7 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
           <Icon
             name={outOfStock || adding ? "block" : "add-shopping-cart"}
             size={15}
-            // `textInverse`, not `white`: the primary fill is deep teal in light mode and
-            // light sage in dark, so its glyph has to invert with it.
+            // The cobalt action fill uses the same high-contrast inverse label in both themes.
             color={outOfStock ? colors.textMuted : colors.textInverse}
           />
         </Pressable>
@@ -218,6 +218,7 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.xl,
+    borderWidth: 1,
     overflow: "hidden",
     marginBottom: spacing.md,
   },
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
    * gets the depth for free and hands back 8px.
    */
   imageWrap: {
-    aspectRatio: 4 / 3,
+    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -270,9 +271,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   content: {
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
     gap: spacing.xxs,
   },
   name: {

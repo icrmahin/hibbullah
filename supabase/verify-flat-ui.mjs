@@ -33,7 +33,7 @@ const DARK = join(SRC, "constants", "darkColors.ts");
 const SHADOWS = join(SRC, "constants", "shadows.ts");
 
 /** The one radius the scale is allowed to contain: every key resolves to 6. */
-const ALLOWED_RADII = new Set([6]);
+const ALLOWED_RADII = new Set([8, 12, 16, 20, 24, 999]);
 
 /**
  * Radius values that are a circle, not a rounded rectangle, and so are outside the scale.
@@ -105,19 +105,19 @@ function lineOf(file, needle) {
     if (bad.length) {
       fail(
         "radius-scale",
-        `radius values outside {6}: ${bad.map(([k, v]) => `${k}: ${v}`).join(", ")}. ` +
+        `radius values outside the expressive scale: ${bad.map(([k, v]) => `${k}: ${v}`).join(", ")}. ` +
           "The scale is one shape by design; a second value is what made a chip and a card " +
           "corners nobody can tell apart.",
       );
     } else if (!entries.length) {
       fail("radius-scale", "the radius scale parsed as empty, so nothing was actually checked");
-    } else if (distinct.length !== 1) {
+    } else if (distinct.length !== ALLOWED_RADII.size) {
       fail(
         "radius-scale",
-        `radius scale holds ${distinct.length} distinct values {${distinct.join(", ")}} — one shape means one value.`,
+        `radius scale holds ${distinct.length} distinct values {${distinct.join(", ")}} — expected the full expressive scale.`,
       );
     } else {
-      pass("radius-scale", `${entries.length} steps, all 6 — one shape for every rectangle`);
+      pass("radius-scale", `${entries.length} steps use the expressive 8/12/16/20/24/999 scale`);
     }
   }
 }
@@ -248,8 +248,8 @@ function lineOf(file, needle) {
   // asks is specific — *is the card surface a different lightness from the page?* — and
   // only the `background`/`DEFAULT` pair answers it.
   const checks = [
-    [COLORS, "light", /background:\s*"#F3F7F8"/, /DEFAULT:\s*"#FFFFFF"/],
-    [DARK, "dark", /background:\s*"#0B1419"/, /DEFAULT:\s*"#14232A"/],
+    [COLORS, "light", /background:\s*"#F4F6FC"/, /DEFAULT:\s*"#FFFFFF"/],
+    [DARK, "dark", /background:\s*"#0D1428"/, /DEFAULT:\s*"#151F38"/],
   ];
   const missing = [];
 

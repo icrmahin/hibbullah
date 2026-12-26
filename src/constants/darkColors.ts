@@ -1,62 +1,67 @@
-// ─── Dark theme: deep marine surfaces with luminous clinical teal ─────────────
+// Hibbullah dark theme — deep ink-blue surfaces with bright cobalt controls.
 export const darkBrand = {
-  primary: "#0E6572",
-  primaryDark: "#0E6572",
-  primaryLight: "#0E6572",
-  primarySoft: "#1A343D",
-  primaryMuted: "#22434B",
-  accent: "#70D4D8",
-  sage: "#70D4D8",
-  sageLight: "#70D4D8",
-  sageSoft: "#1A343D",
-  gold: "#70D4D8",
-  goldDark: "#70D4D8",
-  goldSoft: "#1A343D",
+  primary: "#5278F2",
+  primaryDark: "#4168E8",
+  primaryLight: "#7895FF",
+  primarySoft: "#202F59",
+  primaryMuted: "#2A3D70",
+  accent: "#AFC1FF",
+  sage: "#AFC1FF",
+  sageLight: "#C4D1FF",
+  sageSoft: "#202F59",
+  gold: "#D5F35B",
+  goldDark: "#B9D83C",
+  goldSoft: "#303A1D",
+  signal: "#FF8A70",
+  signalSoft: "#3A262A",
+  highlight: "#D5F35B",
+  hero: "#111D3C",
 } as const;
 
 export const darkText = {
-  primary: "#F1F6F7",
-  secondary: "#BAC8CD",
-  muted: "#9EADB3",
-  inverse: "#F7FBFC",
-  link: "#70D4D8",
+  primary: "#F4F6FF",
+  secondary: "#C0C9E0",
+  muted: "#A1AECF",
+  inverse: "#FFFFFF",
+  link: "#AFC1FF",
+  onHighlight: "#14234B",
 } as const;
 
 export const darkBorder = {
-  DEFAULT: "#29434C",
-  light: "#203740",
-  soft: "#1B3038",
-  focus: "#70D4D8",
+  DEFAULT: "#344365",
+  light: "#293858",
+  soft: "#202F4B",
+  focus: "#8EA7FF",
   error: "#F26A67",
 } as const;
 
 export const darkSurface = {
-  background: "#0B1419",
-  DEFAULT: "#14232A",
-  overlay: "rgba(3, 12, 16, 0.78)",
-  disabled: "#24343B",
+  background: "#0D1428",
+  DEFAULT: "#151F38",
+  overlay: "rgba(4, 9, 22, 0.82)",
+  disabled: "#26314B",
 } as const;
 
 export const darkStatus = {
-  success: { DEFAULT: "#4CAF80", light: "#66BB6A", soft: "#14231A", border: "#22402C" },
-  warning: { DEFAULT: "#D7B878", light: "#E0C88A", soft: "#221D13", border: "#3D3524" },
-  danger: { DEFAULT: "#EF5350", light: "#F26A67", soft: "#241A1A", border: "#452626" },
-  info: { DEFAULT: "#5C9AC0", light: "#64B5F6", soft: "#151D24", border: "#243440" },
+  success: { DEFAULT: "#64C995", light: "#78D8A5", soft: "#172D2A", border: "#285044" },
+  warning: { DEFAULT: "#E6BE68", light: "#F0CE83", soft: "#302919", border: "#504126" },
+  danger: { DEFAULT: "#FF827A", light: "#FF9A92", soft: "#382326", border: "#63343A" },
+  info: { DEFAULT: "#82B4FF", light: "#9AC4FF", soft: "#1B2A45", border: "#30496F" },
 } as const;
 
 export const darkUtil = {
-  black: "#14252D",
-  white: "#F7FBFC",
-  hairline: "#1B3038",
-  shadow: "rgba(0, 0, 0, 0.5)",
-  glow: "rgba(14, 101, 114, 0.25)",
-  glowStrong: "rgba(14, 101, 114, 0.38)",
+  black: "#0D1428",
+  white: "#FFFFFF",
+  hairline: "#202F4B",
+  shadow: "rgba(0, 0, 0, 0.45)",
+  glow: "rgba(82, 120, 242, 0.22)",
+  glowStrong: "rgba(82, 120, 242, 0.34)",
   ripple: {
-    primary: "rgba(112, 212, 216, 0.10)",
-    primaryDark: "rgba(112, 212, 216, 0.16)",
-    onPrimary: "rgba(247, 251, 252, 0.22)",
-    danger: "rgba(239, 83, 80, 0.14)",
-    neutral: "rgba(241, 246, 247, 0.07)",
+    primary: "rgba(175, 193, 255, 0.12)",
+    primaryDark: "rgba(175, 193, 255, 0.18)",
+    onPrimary: "rgba(255, 255, 255, 0.22)",
+    danger: "rgba(255, 130, 122, 0.14)",
+    neutral: "rgba(244, 246, 255, 0.07)",
   },
 } as const;
 
@@ -66,7 +71,8 @@ export const darkColors = {
   textSecondary: darkText.secondary,
   textMuted: darkText.muted,
   textInverse: darkText.inverse,
-  statusInk: "#100E09",
+  textOnHighlight: darkText.onHighlight,
+  statusInk: "#10172A",
   border: darkBorder.DEFAULT,
   borderLight: darkBorder.light,
   borderSoft: darkBorder.soft,

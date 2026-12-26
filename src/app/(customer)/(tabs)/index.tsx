@@ -134,8 +134,28 @@ export default function CustomerHomeScreen() {
           value=""
           onChangeText={() => {}}
           onPress={openSearchScreen}
-          placeholder="Search medicine"
+          placeholder="Search medicines, brands and health essentials"
         />
+
+        <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+          <View style={styles.heroOrbLarge} />
+          <View style={styles.heroOrbSmall} />
+          <View style={styles.heroEyebrow}>
+            <View style={[styles.heroDot, { backgroundColor: colors.highlight }]} />
+            <Text style={[styles.heroEyebrowText, { color: colors.highlight }]}>PHARMACY CARE, REIMAGINED</Text>
+          </View>
+          <Text style={[styles.heroTitle, { color: colors.textInverse }]}>Everyday health,{"\n"}made easier.</Text>
+          <Text style={[styles.heroBody, { color: colors.textInverse }]}>The medicines and essentials you need, with a simpler way to shop.</Text>
+          <Pressable
+            onPress={() => router.push("/(customer)/(tabs)/products")}
+            style={[styles.heroButton, { backgroundColor: colors.highlight }]}
+            android_ripple={{ color: colors.ripple.neutral }}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.heroButtonText, { color: colors.textOnHighlight }]}>Explore medicines</Text>
+            <Icon name="arrow-forward" size={17} color={colors.textOnHighlight} />
+          </Pressable>
+        </View>
 
         {/*
           Header -> search -> banners -> categories -> medicines. The banner comes from
@@ -249,8 +269,66 @@ export default function CustomerHomeScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    gap: spacing.md,
+    paddingTop: spacing.md,
+    gap: spacing.lg,
+  },
+  hero: {
+    minHeight: 236,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    justifyContent: "center",
+    gap: spacing.sm,
+    overflow: "hidden",
+    position: "relative",
+  },
+  heroEyebrow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: spacing.xxs },
+  heroDot: { width: 7, height: 7, borderRadius: 4 },
+  heroEyebrowText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.tiny, letterSpacing: 1.1 },
+  heroTitle: {
+    fontFamily: fontFamily.soraBold,
+    fontSize: 30,
+    lineHeight: 37,
+    letterSpacing: -0.8,
+    maxWidth: 280,
+  },
+  heroBody: {
+    fontFamily: fontFamily.pjsMedium,
+    fontSize: fontSize.caption,
+    lineHeight: 18,
+    opacity: 0.82,
+    maxWidth: 260,
+  },
+  heroButton: {
+    alignSelf: "flex-start",
+    minHeight: 42,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  heroButtonText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.caption },
+  heroOrbLarge: {
+    position: "absolute",
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    borderWidth: 28,
+    borderColor: "#5278F2",
+    right: -68,
+    top: -62,
+    opacity: 0.5,
+  },
+  heroOrbSmall: {
+    position: "absolute",
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: "#F26C4F",
+    right: 28,
+    bottom: -34,
+    opacity: 0.9,
   },
   headerActionWrap: {
     width: 36,

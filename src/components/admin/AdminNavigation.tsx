@@ -61,13 +61,13 @@ export default function AdminNavigation() {
               <View
                 style={[
                   styles.pill,
-                  active && { backgroundColor: colors.primarySoft },
+                  active && { backgroundColor: colors.primary },
                 ]}
               >
                 <Icon
                   name={item.icon}
                   size={18}
-                  color={active ? colors.accent : colors.textMuted}
+                  color={active ? colors.textInverse : colors.textMuted}
                 />
               </View>
               <Text
@@ -90,8 +90,8 @@ export default function AdminNavigation() {
             accessibilityLabel="Open menu"
             accessibilityState={{ selected: isMenuActive }}
           >
-            <View style={[styles.pill, isMenuActive && { backgroundColor: colors.primarySoft }]}>
-              <Icon name="menu" size={18} color={isMenuActive ? colors.accent : colors.textMuted} />
+            <View style={[styles.pill, isMenuActive && { backgroundColor: colors.primary }]}>
+              <Icon name="menu" size={18} color={isMenuActive ? colors.textInverse : colors.textMuted} />
             </View>
             <Text style={[styles.label, { color: isMenuActive ? colors.accent : colors.textMuted }]}>Menu</Text>
           </Pressable>

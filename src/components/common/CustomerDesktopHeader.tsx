@@ -54,14 +54,14 @@ export default function CustomerDesktopHeader() {
             return (
               <Pressable
                 key={item.label}
-                style={[styles.navItem, active && { backgroundColor: colors.primarySoft }]}
+                style={[styles.navItem, active && { backgroundColor: colors.primary }]}
                 onPress={() => router.replace(item.path as never)}
                 android_ripple={{ color: colors.ripple.primary, borderless: false }}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 accessibilityState={{ selected: active }}
               >
-                <Icon name={item.icon} size={16} color={active ? colors.accent : colors.textMuted} />
+                <Icon name={item.icon} size={16} color={active ? colors.textInverse : colors.textMuted} />
                 <Text style={[styles.navLabel, { color: active ? colors.accent : colors.textMuted }]}>{item.label}</Text>
               </Pressable>
             );
