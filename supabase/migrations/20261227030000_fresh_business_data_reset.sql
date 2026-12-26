@@ -30,20 +30,17 @@ lock table
   public.audit_entries
 in access exclusive mode;
 
--- Capture the exact inventory state before deleting business history. The reset
--- must not change either batch quantities or the products.stock mirror.
-create temporary table _hibbullah_reset_inventory_snapshot
+-- Capture exact stock state before deleting business history.
+create temporary table _hibbullah_reset_products
 on commit drop
 as
-select
-  p.id as product_id,
-  p.stock as product_stock,
-  i.id as inventory_item_id,
-  i.batch_number,
-  i.quantity as batch_quantity,
-  i.expiry_date
-from public.products p
-left join public.inventory_items i on i.product_id = p.id;
+select id, stock from public.products;
+
+create temporary table _hibbullah_reset_inventory
+on commit drop
+as
+select id, product_id, batch_number, quantity, expiry_date
+from public.inventory_items;
 
 -- Child records first. return_requests uses RESTRICT references to orders.
 delete from public.delivery_cycle_items;
@@ -61,46 +58,47 @@ delete from public.notifications;
 -- Order deletes can themselves write audit rows, so audit history is cleared last.
 delete from public.audit_entries;
 
--- Fail the migration rather than silently leave any business history behind.
-if exists (select 1 from public.cart_items)
-   or exists (select 1 from public.delivery_cycle_items)
-   or exists (select 1 from public.return_requests)
-   or exists (select 1 from public.order_item_allocations)
-   or exists (select 1 from public.order_items)
-   or exists (select 1 from public.orders)
-   or exists (select 1 from public.delivery_cycles)
-   or exists (select 1 from public.stock_adjustments)
-   or exists (select 1 from public.notifications)
-   or exists (select 1 from public.audit_entries)
-then
-  raise exception 'Hibbullah reset incomplete: business records remain';
-end if;
+-- Verify the reset and preservation guarantees before committing.
+do $reset$
+begin
+  if exists (select 1 from public.cart_items)
+     or exists (select 1 from public.delivery_cycle_items)
+     or exists (select 1 from public.return_requests)
+     or exists (select 1 from public.order_item_allocations)
+     or exists (select 1 from public.order_items)
+     or exists (select 1 from public.orders)
+     or exists (select 1 from public.delivery_cycles)
+     or exists (select 1 from public.stock_adjustments)
+     or exists (select 1 from public.notifications)
+     or exists (select 1 from public.audit_entries)
+  then
+    raise exception 'Hibbullah reset incomplete: business records remain';
+  end if;
 
--- Assert that product stock and every inventory batch are byte-for-byte
--- equivalent in their identifying/quantity fields to the pre-reset snapshot.
-if exists (
-  select 1
-  from _hibbullah_reset_inventory_snapshot s
-  full join public.products p
-    on p.id = s.product_id
-  left join public.inventory_items i
-    on i.id = s.inventory_item_id
-  where
-    p.id is null
-    or p.stock is distinct from s.product_stock
-    or (
-      s.inventory_item_id is not null
-      and (
-        i.id is null
-        or i.product_id is distinct from s.product_id
-        or i.batch_number is distinct from s.batch_number
-        or i.quantity is distinct from s.batch_quantity
-        or i.expiry_date is distinct from s.expiry_date
-      )
-    )
-)
-then
-  raise exception 'Hibbullah reset changed product or batch inventory';
-end if;
+  if exists (
+    select 1
+    from _hibbullah_reset_products s
+    full join public.products p on p.id = s.id
+    where s.id is null or p.id is null or p.stock is distinct from s.stock
+  ) then
+    raise exception 'Hibbullah reset changed the product catalogue or product stock';
+  end if;
+
+  if exists (
+    select 1
+    from _hibbullah_reset_inventory s
+    full join public.inventory_items i on i.id = s.id
+    where
+      s.id is null
+      or i.id is null
+      or i.product_id is distinct from s.product_id
+      or i.batch_number is distinct from s.batch_number
+      or i.quantity is distinct from s.quantity
+      or i.expiry_date is distinct from s.expiry_date
+  ) then
+    raise exception 'Hibbullah reset changed inventory batches or quantities';
+  end if;
+end;
+$reset$;
 
 commit;
