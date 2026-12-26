@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "./useAuth";
 import { registerPushToken } from "../lib/pushNotifications";
@@ -9,20 +10,8 @@ const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 
 /**
  * The whole device-push surface, mounted once from the root layout.
- *
- * Two jobs, both keyed off who is signed in rather than off any per-notification role:
- *
- *   1. Register this device for the current user. The user id in `push_tokens` is the
- *      same `user_id` the notifications table routes on, so a customer's order updates
- *      and an admin's stock alerts reach the right phones without this code ever
- *      telling them apart — it only says "these are my devices".
- *   2. Turn a tap into navigation. The push carries the order it is about
- *      (`referenceId`), so the tap opens THAT order — admin route for an admin session,
- *      customer route otherwise. A push with no order behind it (a stock alert) opens
- *      the place in the app where its subject lives.
- *
- * Registration failures are logged, never thrown: a phone that denies notifications is
- * still a phone that can order, and the in-app list is the primary surface.
+ * Registration is retried whenever the app returns to the foreground so transient
+ * network/auth failures do not permanently leave a signed-in device unregistered.
  */
 export function usePushNotifications(): void {
   const { user, isAdmin } = useAuth();
@@ -31,16 +20,35 @@ export function usePushNotifications(): void {
 
   useEffect(() => {
     if (!userId) return;
-    registerPushToken(userId).catch((err) => {
-      console.warn("[push] could not register this device:", err instanceof Error ? err.message : err);
+
+    let registering = false;
+    let disposed = false;
+
+    const register = () => {
+      if (disposed || registering) return;
+      registering = true;
+      registerPushToken(userId)
+        .catch((err) => {
+          console.warn("[push] could not register this device:", err instanceof Error ? err.message : err);
+        })
+        .finally(() => {
+          registering = false;
+        });
+    };
+
+    register();
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") register();
     });
+
+    return () => {
+      disposed = true;
+      subscription.remove();
+    };
   }, [userId]);
 
-  // `useLastNotificationResponse` re-renders with the response that opened (or reopened)
-  // the app and again if the user taps the same notification a second time. The ref makes
-  // each response navigate at most once, so a response observed across several renders
-  // cannot stack routes. Without the package there is no response to observe, and the
-  // stub from `notificationsModule` reports exactly that.
+  // A notification tap opens the exact order when it carries a valid order id.
   const lastResponse = useLastNotificationResponse();
 
   useEffect(() => {
@@ -56,8 +64,6 @@ export function usePushNotifications(): void {
     if (referenceId) {
       router.push((isAdmin ? `/(admin)/orders/${referenceId}` : `/(customer)/order/${referenceId}`) as never);
     } else if (isAdmin) {
-      // No order behind it — the admin-shaped notifications are stock alerts, and the
-      // product list is where the thing they name can be acted on.
       router.push("/(admin)/products" as never);
     } else {
       router.push("/(customer)/account/notifications" as never);
