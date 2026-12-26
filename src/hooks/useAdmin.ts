@@ -207,6 +207,9 @@ export function useAdminOrders(filters?: { status?: string; query?: string }) {
     setLoadingMore(false)
     setLoading(true)
     setError(null)
+    setData([])
+    setTotal(0)
+    setHasMore(false)
     try {
       const result = await fetchAdminOrders({
         ...filtersRef.current,
