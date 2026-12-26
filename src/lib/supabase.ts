@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 
 const rawSupabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim()
 const supabaseAnonKey = (process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
@@ -66,6 +66,22 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
 })
+
+/**
+ * React Native can pause auth refresh while the app is backgrounded. Resume it
+ * when the app returns to the foreground so requests do not keep using an
+ * expired access token. This module owns the single shared Supabase client, so
+ * the lifecycle listener is registered once.
+ */
+if (!isWeb && !isSSR) {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      supabase.auth.startAutoRefresh()
+    } else {
+      supabase.auth.stopAutoRefresh()
+    }
+  })
+}
 
 /**
  * A second, throwaway client used only to check a credential (e.g. "enter your
