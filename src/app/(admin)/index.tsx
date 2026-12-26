@@ -193,7 +193,7 @@ export default function AdminDashboardScreen() {
                   <View style={[styles.commandHeroDot, { backgroundColor: colors.highlight }]} />
                   <Text style={[styles.commandHeroLabel, { color: colors.highlight }]}>OPERATIONS OVERVIEW</Text>
                 </View>
-                <Text style={[styles.commandHeroTitle, { color: colors.textInverse }]} numberOfLines={1}>
+                <Text style={[styles.commandHeroTitle, { color: colors.heroText }]} numberOfLines={1}>
                   {fixNow.length === 0 ? "All systems steady" : `${fixNow.length} items need attention`}
                 </Text>
               </View>

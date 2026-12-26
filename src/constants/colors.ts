@@ -4,7 +4,7 @@ export const brand = {
   primarySoft: "#D3E8D6", primaryMuted: "#7C827C", accent: "#242E25",
   sage: "#8AAB8F", sageLight: "#D3E8D6", sageSoft: "#D3E8D6",
   gold: "#7C827C", goldDark: "#242E25", goldSoft: "#D3E8D6",
-  signal: "#8AAB8F", signalSoft: "#D3E8D6", highlight: "#8AAB8F", hero: "#21222D",
+  signal: "#8AAB8F", signalSoft: "#D3E8D6", highlight: "#8AAB8F", hero: "#21222D", heroText: "#F7F8F5",
 } as const;
 export const text = {
   primary: "#242E25", secondary: "#4B554C", muted: "#7C827C",

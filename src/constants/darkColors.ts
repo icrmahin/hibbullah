@@ -4,7 +4,7 @@ export const darkBrand = {
   primarySoft: "#D3E8D6", primaryMuted: "#7C827C", accent: "#8AAB8F",
   sage: "#8AAB8F", sageLight: "#D3E8D6", sageSoft: "#242E25",
   gold: "#D3E8D6", goldDark: "#8AAB8F", goldSoft: "#242E25",
-  signal: "#8AAB8F", signalSoft: "#242E25", highlight: "#8AAB8F", hero: "#21222D",
+  signal: "#8AAB8F", signalSoft: "#242E25", highlight: "#8AAB8F", hero: "#21222D", heroText: "#F5F7F3",
 } as const;
 export const darkText = {
   primary: "#F5F7F3", secondary: "#D3E8D6", muted: "#8AAB8F",
