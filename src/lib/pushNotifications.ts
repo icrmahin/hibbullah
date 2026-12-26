@@ -4,13 +4,13 @@ import { Platform } from "react-native";
 import { supabase } from "./supabase";
 import { notificationsModule as Notifications } from "./notificationsModule";
 
-export const ANDROID_NOTIFICATION_CHANNEL_ID = "hibbullah-updates-v2";
+export const ANDROID_NOTIFICATION_CHANNEL_ID = "hibbullah-updates-v3";
 
 Notifications?.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
