@@ -17,7 +17,8 @@
  *   - thin grey row dividers; black rules around the header and total rows
  *
  * Money figures come from the order snapshot (`orders` + `order_items`), never from
- * live product rows, so the invoice always reflects what was actually charged.
+ * live product rows. The header subtotal is gross regular-price value; the stored
+ * discount and delivery fee reconcile it to the amount actually charged.
  */
 
 import { config } from '../constants/config'
@@ -450,10 +451,10 @@ export function buildInvoiceHtml(order: Order): string {
         <tr>
           <th class="product">Product</th>
           <th class="quantity">Quantity</th>
-          <th class="price">Original Price</th>
+          <th class="price">Regular Price</th>
           <th class="price">Discount (%)</th>
-          <th class="price">Discount Price</th>
-          <th class="price">Final Price</th>
+          <th class="price">Unit Price</th>
+          <th class="price">Line Total</th>
         </tr>
       </thead>
       <tbody>

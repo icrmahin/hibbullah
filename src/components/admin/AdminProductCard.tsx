@@ -71,7 +71,7 @@ export default function AdminProductCard({
           ) : null;
         })()}
         <View style={styles.footer}>
-          <ProductPrice price={product.price} originalPrice={product.originalPrice} />
+          <ProductPrice price={product.price} originalPrice={product.originalPrice} discountPercent={product.discountPercent} />
           {/* Neutral ink: the badge above already carries the stock status, so
               colouring the count too would signal by colour alone. */}
           <Text

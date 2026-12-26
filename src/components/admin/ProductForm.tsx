@@ -15,7 +15,7 @@ import { useCompanies, useCategories } from "../../hooks/useProducts";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import type { ProductUpdate } from "../../services/products";
 import type { Product } from "../../types/product";
-import { getSalePrice, parseMoneyInput } from "../../utils/currency";
+import { formatCurrency, getSalePrice, parseMoneyInput, roundMoney } from "../../utils/currency";
 import { hapticError, hapticSelect, hapticSuccess } from "../../utils/haptics";
 import { randomUuid } from "../../utils/uuid";
 import { isEmpty, parseDiscountPercent } from "../../utils/validation";
@@ -94,7 +94,7 @@ export default function ProductForm({
   );
   const [unit, setUnit] = useState(product?.unit ?? "pack");
   const [description, setDescription] = useState(product?.description ?? "");
-  const [price, setPrice] = useState(() => {
+  const [regularPrice, setRegularPrice] = useState(() => {
     if (!product) return "";
     const discounted =
       (product.discountPercent ?? 0) > 0 && product.originalPrice != null;
@@ -207,32 +207,41 @@ export default function ProductForm({
 
   const parsedDiscount = parseDiscountPercent(discountPercent);
   const discountValue = parsedDiscount.ok ? parsedDiscount.percent : 0;
-  const customerPrice = parseMoneyInput(price) ?? 0;
+  const regularPriceValue = parseMoneyInput(regularPrice) ?? 0;
+  const salePricePreview = parsedDiscount.ok ? getSalePrice(regularPriceValue, discountValue) : regularPriceValue;
+  const savingsPreview = roundMoney(Math.max(0, regularPriceValue - salePricePreview));
+  const purchaseCostValue = costPrice ? parseMoneyInput(costPrice) : null;
+  const estimatedUnitMargin = purchaseCostValue !== null
+    ? roundMoney(salePricePreview - purchaseCostValue)
+    : null;
 
   const validate = useMemo(() => {
     const next: Record<string, string> = {};
 
     if (isEmpty(name)) next.name = "Write the medicine name.";
 
-    const priceNum = parseMoneyInput(price);
-    if (isEmpty(price)) next.price = "Write the selling price.";
-    else if (priceNum === null || priceNum <= 0)
+    const regularPriceNum = parseMoneyInput(regularPrice);
+    if (isEmpty(regularPrice)) next.price = "Write the regular selling price.";
+    else if (regularPriceNum === null || regularPriceNum <= 0)
       next.price = "Enter a valid price with up to two decimal places.";
 
     const discount = parseDiscountPercent(discountPercent);
     if (!discount.ok) next.discountPercent = discount.message;
-    const effectiveCustomerPrice =
-      priceNum !== null && discount.ok && discount.percent > 0
-        ? getSalePrice(priceNum, discount.percent)
-        : priceNum;
-
+    else if (
+      discount.percent > 0 &&
+      discount.percent < 100 &&
+      regularPriceNum !== null &&
+      getSalePrice(regularPriceNum, discount.percent) === regularPriceNum
+    ) {
+      next.discountPercent = "This percentage is too small to change the price at 2-decimal precision.";
+    }
     const costNum = costPrice ? parseMoneyInput(costPrice) : null;
     if (costPrice) {
       if (costNum === null || costNum < 0)
         next.costPrice = "Enter a valid cost price with up to two decimal places.";
-      else if (effectiveCustomerPrice !== null && costNum > effectiveCustomerPrice)
+      else if (regularPriceNum !== null && costNum > regularPriceNum)
         next.costPrice =
-          "That is higher than the final customer price after discount. Check both numbers.";
+          "Purchase cost cannot exceed the regular selling price. Check both numbers.";
     }
 
     if (isEditing && !touched.stock) {
@@ -271,7 +280,7 @@ export default function ProductForm({
     return next;
   }, [
     name,
-    price,
+    regularPrice,
     costPrice,
     discountPercent,
     stock,
@@ -316,14 +325,14 @@ export default function ProductForm({
         categoryId: resolvedCategoryId,
         description: description.trim(),
         price:
-          percent > 0 ? getSalePrice(customerPrice, percent) : customerPrice,
+          percent > 0 ? getSalePrice(regularPriceValue, percent) : regularPriceValue,
         lowStockThreshold: Number(lowStockThreshold),
         unit: unit.trim() || "pack",
         primaryImage,
         secondaryImage,
         isActive,
         isFeatured,
-        originalPrice: percent > 0 ? customerPrice : null,
+        originalPrice: percent > 0 ? regularPriceValue : null,
         discountPercent: percent > 0 ? percent : null,
       };
 
@@ -525,28 +534,42 @@ export default function ProductForm({
           <View style={styles.row}>
             <View style={styles.field}>
               <Input
-                label="Customer price"
-                value={price}
-                onChangeText={setPrice}
+                label="Regular price (before discount)"
+                value={regularPrice}
+                onChangeText={setRegularPrice}
                 keyboardType="decimal-pad"
                 error={errors.price}
-                placeholder="e.g. 120"
+                placeholder="e.g. 120.00"
               />
             </View>
             <View style={styles.field}>
               <Input
-                label="Discount"
+                label="Discount (%)"
                 value={discountPercent}
                 onChangeText={setDiscountPercent}
+                keyboardType="numeric"
                 error={errors.discountPercent}
-                placeholder="Optional"
+                placeholder="e.g. 10"
               />
             </View>
           </View>
+          {!isEmpty(regularPrice) && !errors.price && parsedDiscount.ok ? (
+            <Text style={[styles.caption, { color: colors.textMuted }]}>
+              Customer pays {formatCurrency(salePricePreview)} each
+              {discountValue > 0
+                ? ` · Saves ${formatCurrency(savingsPreview)} each`
+                : ""}
+            </Text>
+          ) : null}
+          {estimatedUnitMargin !== null && estimatedUnitMargin < 0 ? (
+            <Text style={[styles.error, { color: colors.danger }]}>
+              This promotion sells {formatCurrency(Math.abs(estimatedUnitMargin))} below purchase cost per unit.
+            </Text>
+          ) : null}
           <View style={styles.row}>
             <View style={styles.field}>
               <Input
-                label="Admin price"
+                label="Purchase cost (per unit)"
                 value={costPrice}
                 onChangeText={(v) => {
                   setCostPrice(v);
@@ -554,7 +577,7 @@ export default function ProductForm({
                 }}
                 keyboardType="decimal-pad"
                 error={errors.costPrice}
-                placeholder="e.g. 100"
+                placeholder="e.g. 100.00"
               />
             </View>
             <View style={styles.field}>

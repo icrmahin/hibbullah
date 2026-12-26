@@ -78,6 +78,29 @@ try {
   const statement = await loadTsModule(join(root, 'src/lib/customer-statement-html.ts'))
   const financial = await loadTsModule(join(root, 'src/lib/financial-report-html.ts'))
   const currency = await loadTsModule(join(root, 'src/utils/currency.ts'))
+  const pricingService = currency
+
+  console.log('\n=== pricing model: regular price, discount, payable amount ===')
+  const basketSummary = pricingService.summarizeBasket(
+    [{ price: 90, originalPrice: 100, discountPercent: 10, quantity: 10 }],
+    80,
+  )
+  ok('cart subtotal is gross regular-price value', basketSummary.subtotal === 1000)
+  ok('cart discount is the exact saved amount', basketSummary.discount === 100)
+  ok('cart total is gross less discount plus delivery', basketSummary.total === 980)
+  ok('percentage is applied once to the regular price', pricingService.getSalePrice(100, 10) === 90)
+  ok('fractional prices round to stored cents before percentage arithmetic', pricingService.getSalePrice(123.45, 10) === 111.10)
+  ok('half-cent discounts use the same round-then-subtract rule as PostgreSQL', pricingService.getSalePrice(0.01, 50) === 0)
+  ok('currency formatting always displays two decimal places', pricingService.formatCurrency(10).endsWith('10.00'))
+  ok('discount is accepted only when the percentage reproduces the payable price', pricingService.hasValidDiscount(90, 100, 10))
+  ok('stale zero-percent data cannot advertise a discount', !pricingService.hasValidDiscount(90, 100, 0))
+  ok('a mismatched percentage cannot advertise a discount', !pricingService.hasValidDiscount(90, 100, 15))
+  const inconsistentBasket = pricingService.summarizeBasket(
+    [{ price: 90, originalPrice: 100, discountPercent: 0, quantity: 10 }],
+    80,
+  )
+  ok('inconsistent legacy product pricing is charged at its stored payable amount without a false discount',
+    inconsistentBasket.subtotal === 900 && inconsistentBasket.discount === 0 && inconsistentBasket.total === 980)
   const mappers = await loadTsModule(join(root, 'src/lib/mappers.ts'))
 
   console.log('\n=== invoice ===')
@@ -117,6 +140,23 @@ try {
   }))
   ok('a 100% discount prints the exact original price snapshot',
     html(fullyDiscounted).includes('450.00 TK'))
+
+  const discountedOrder = mkOrder({
+    subtotal: 1000,
+    discount: 100,
+    deliveryFee: 80,
+    total: 980,
+    items: [{
+      id: 'sale-line', productId: 'sale-product', productName: 'Discounted medicine',
+      quantity: 10, unitPrice: 90, originalUnitPrice: 100,
+      discountPercent: 10, discountSnapshotKnown: true, total: 900,
+    }],
+  })
+  const discountedInvoice = html(invoice.buildInvoiceHtml(discountedOrder))
+  ok('discounted invoice shows the regular unit price, not the sale price', discountedInvoice.includes('<td class="price">100.00 TK</td>'))
+  ok('discounted invoice prints the stored percentage exactly once', discountedInvoice.includes('<td class="price">10%</td>'))
+  ok('discounted invoice shows the payable unit price and line total', discountedInvoice.includes('<td class="price">90.00 TK</td>') && discountedInvoice.includes('<td class="price final">900.00 TK</td>'))
+  ok('discounted invoice header reconciles gross, savings, delivery and charged total', discountedInvoice.includes('1,000.00 TK') && discountedInvoice.includes('-100.00 TK') && discountedInvoice.includes('80.00 TK') && discountedInvoice.includes('980.00 TK'))
 
   const multiQuantity = invoice.buildInvoiceHtml(mkOrder({
     subtotal: 166,
@@ -227,6 +267,15 @@ try {
     !invoiceHtml.includes('font-size: 7.5px'))
 
   console.log('\n=== customer statement ===')
+  const discountedStatementHtml = html(statement.buildCustomerStatementHtml({
+    customer: { id: 'c1', name: 'Rahim Ahmed' },
+    orders: [{ order: discountedOrder, orderTotal: 980, isDelivered: true, countsAsValue: true }],
+    title: 'Discounted Customer Orders',
+    asOf: '2026-10-01T00:00:00.000Z',
+  }))
+  ok('customer statement uses the same regular price, percentage and payable line values', discountedStatementHtml.includes('<td class="price">100.00 TK</td>') && discountedStatementHtml.includes('<td class="price">10%</td>') && discountedStatementHtml.includes('<td class="price">90.00 TK</td>') && discountedStatementHtml.includes('<td class="price final">900.00 TK</td>'))
+  ok('customer statement totals match the cart and invoice', discountedStatementHtml.includes('1,000.00 TK') && discountedStatementHtml.includes('-100.00 TK') && discountedStatementHtml.includes('980.00 TK'))
+
   const statementHtml = statement.buildCustomerStatementHtml({
     customer: { id: 'c1', name: 'Rahim Ahmed' },
     orders: [{ order: mkOrder(), orderTotal: 980, isDelivered: true, countsAsValue: true }],
@@ -328,8 +377,20 @@ try {
   ok('financial report discloses unknown historical discount lines',
     html(incompleteDiscountReport).includes('Discount total is partial: 1 historical line item'))
 
+  console.log('\n=== medicine form numeric precision ===')
+  const productFormSrc = read('src/components/admin/ProductForm.tsx')
+  ok('regular price and purchase cost use decimal keyboards',
+    (productFormSrc.match(/keyboardType="decimal-pad"/g) || []).length >= 2)
+  ok('discount percentage remains a whole-number percentage field',
+    /label="Discount \(%\)"[\s\S]{0,180}keyboardType="numeric"/.test(productFormSrc))
+  ok('stock and low-stock quantities remain integer-only',
+    productFormSrc.includes('!Number.isInteger(stockNum)') &&
+    productFormSrc.includes('!Number.isInteger(thresholdNum)'))
+
   console.log('\n=== localized money input ===')
   ok('dot decimals are accepted', currency.parseMoneyInput('120.50') === 120.5)
+  ok('zero amounts accept the requested 00.00 format', currency.parseMoneyInput('00.00') === 0)
+  ok('whole amounts with trailing cents are accepted', currency.parseMoneyInput('120.00') === 120)
   ok('comma decimals are accepted', currency.parseMoneyInput('120,50') === 120.5)
   ok('fraction-only decimals are accepted', currency.parseMoneyInput('.50') === 0.5)
   ok('Bangla numerals are accepted', currency.parseMoneyInput('১২৩.৫০') === 123.5)

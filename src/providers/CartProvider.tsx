@@ -7,7 +7,7 @@ import type { Product } from '../types/product'
 import { fetchCart, addToCart, updateCartItemQuantity, removeFromCart, clearCart } from '../services/cart'
 import { normalizeError } from '../utils/errorHandling'
 import { lowestDeliveryFee } from '../utils/deliveryFee'
-import { sumBasket } from '../utils/currency'
+import { summarizeBasket } from '../utils/currency'
 
 type CartContextValue = {
   items: (CartItem & { product: Product })[]
@@ -129,26 +129,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     await loadCart()
   }, [user, loadCart])
 
-  const summary = useMemo(() => {
-    // `price` is the price the customer pays; the discount line is what the struck-through
-    // original says they are not paying. See `sumBasket` — the previous maths took a
-    // percentage off a price that already had it removed, so the cart quoted a total the
-    // server never charged.
-    const { subtotal, discount } = sumBasket(
-      items.map((item) => ({
-        price: item.product?.price || 0,
-        originalPrice: item.product?.originalPrice,
-        quantity: item.quantity,
-      })),
-    )
-    // The flat delivery fee — one rate everywhere while serving Dhaka only, so the
-    // cart figure and the checkout figure are the same number. Checkout still
-    // reprices from the selected address's district, and the server charges that
-    // same figure.
-    const deliveryFee = lowestDeliveryFee()
-    const total = subtotal - discount + deliveryFee
-    return { subtotal, discount, deliveryFee, total }
-  }, [items])
+  const summary = useMemo(() => summarizeBasket(
+    items.map((item) => ({
+      price: item.product?.price || 0,
+      originalPrice: item.product?.originalPrice,
+      discountPercent: item.product?.discountPercent,
+      quantity: item.quantity,
+    })),
+    lowestDeliveryFee(),
+  ), [items])
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
   const distinctCount = items.length

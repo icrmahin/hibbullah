@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { CartItem, CartSummary } from '../types/cart'
 import type { Product } from '../types/product'
 import { lowestDeliveryFee } from '../utils/deliveryFee'
-import { sumBasket } from '../utils/currency'
+import { summarizeBasket } from '../utils/currency'
 import { PRODUCT_PUBLIC_COLUMNS } from './products'
 
 interface DbProduct {
@@ -80,25 +80,20 @@ export async function fetchCart(userId: string): Promise<{ items: CartItemWithPr
     items.push({ ...item, product: mapDbProductToProduct(embedded) } as CartItemWithProduct)
   }
 
-  // `price` is already the price the customer pays. What the summary calls "Discount" is
-  // the gap between the struck-through original and that price — see `sumBasket`.
-  const { subtotal, discount } = sumBasket(
+  // Use the same gross subtotal, savings, delivery and payable total as the live cart.
+  const summary = summarizeBasket(
     items.map((item) => ({
       price: item.product.price,
       originalPrice: item.product.originalPrice,
+      discountPercent: item.product.discountPercent,
       quantity: item.quantity,
     })),
+    lowestDeliveryFee(),
   )
-  // The lowest rate, not the standard one -- see the matching comment in CartProvider.
-  // Nothing has picked a delivery address at this point, so this number is a floor and the
-  // cart page labels it "from". Checkout reprices from the address's district and the
-  // server charges that same figure.
-  const deliveryFee = lowestDeliveryFee()
-  const total = subtotal - discount + deliveryFee
 
   return {
     items,
-    summary: { subtotal, discount, deliveryFee, total },
+    summary,
   }
 }
 

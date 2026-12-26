@@ -3,6 +3,7 @@ import { mapProduct } from '../lib/mappers'
 import { deleteCloudinaryAsset, resolveProductImageUri } from './storage'
 import { sanitizeSearchTerm } from './searchQuery'
 import { randomUuid } from '../utils/uuid'
+import { getSalePrice, roundMoney } from '../utils/currency'
 import type { Product } from '../types/product'
 import type { Category } from '../types/category'
 
@@ -400,8 +401,9 @@ export async function createProduct(input: CreateProductInput): Promise<Product>
   const genericName = input.genericName?.trim() ?? ''
   if (!name) throw new Error('Product name is required.')
 
-  const price = Number(input.price)
-  if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid price.')
+  const rawPrice = Number(input.price)
+  if (!Number.isFinite(rawPrice) || rawPrice < 0) throw new Error('Enter a valid price.')
+  const price = roundMoney(rawPrice)
 
   // The pricing triple: `price` is what the customer hands over after the discount,
   // `originalPrice` is the figure the discount came off, `discountPercent` is the
@@ -410,9 +412,10 @@ export async function createProduct(input: CreateProductInput): Promise<Product>
   // `check_discount` trigger enforces, and the range is what the column holds. A 100%
   // discount is a free item, and the only way a price of 0 is meant to happen.
   const originalRaw = input.originalPrice ?? null
-  const originalPrice = originalRaw != null ? Number(originalRaw) : null
-  if (originalPrice != null && (!Number.isFinite(originalPrice) || originalPrice <= 0))
+  const originalNumber = originalRaw != null ? Number(originalRaw) : null
+  if (originalNumber != null && (!Number.isFinite(originalNumber) || originalNumber <= 0))
     throw new Error('Enter a valid original price.')
+  const originalPrice = originalNumber != null ? roundMoney(originalNumber) : null
   const discountRaw = input.discountPercent ?? null
   const discountPercent = discountRaw != null ? Number(discountRaw) : 0
   if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 100)
@@ -422,6 +425,17 @@ export async function createProduct(input: CreateProductInput): Promise<Product>
   if (discountPercent > 0 && originalPrice == null)
     throw new Error('A discount needs the price it comes off.')
   if (price <= 0 && discountPercent !== 100) throw new Error('Enter a valid price.')
+  if (originalPrice != null) {
+    const expectedPrice = discountPercent > 0
+      ? getSalePrice(originalPrice, discountPercent)
+      : originalPrice
+    if (price !== expectedPrice) {
+      throw new Error('Final customer price does not match the regular price and discount.')
+    }
+    if (discountPercent > 0 && discountPercent < 100 && price === originalPrice) {
+      throw new Error('This discount is too small to change the price at two-decimal precision.')
+    }
+  }
 
   // A product with no cost price is stored with no cost price.
   //
@@ -569,14 +583,72 @@ export async function updateProduct(productId: string, input: ProductUpdate): Pr
   if (input.isFeatured !== undefined) payload.is_featured = input.isFeatured
   if (input.lowStockThreshold !== undefined) payload.low_stock_threshold = input.lowStockThreshold
 
+  const pricingChanged =
+    input.price !== undefined ||
+    input.originalPrice !== undefined ||
+    input.discountPercent !== undefined
+  const needsCurrentProduct = pricingChanged || input.costPrice !== undefined
+  const currentProduct = needsCurrentProduct ? await fetchProductById(productId) : null
+  if (needsCurrentProduct && !currentProduct) throw new Error('Product not found.')
+
+  let nextRegularPrice = currentProduct?.originalPrice ?? currentProduct?.price ?? null
+
+  if (pricingChanged) {
+    const current = currentProduct!
+    const rawNextPrice = input.price !== undefined ? Number(input.price) : Number(current.price)
+    if (!Number.isFinite(rawNextPrice) || rawNextPrice < 0) throw new Error('Enter a valid price.')
+    const nextPrice = roundMoney(rawNextPrice)
+    const originalRaw = input.originalPrice !== undefined
+      ? input.originalPrice
+      : current.originalPrice ?? null
+    const nextOriginalPrice = originalRaw !== null ? roundMoney(Number(originalRaw)) : null
+    const nextDiscountPercent = input.discountPercent !== undefined
+      ? (input.discountPercent === null ? 0 : Number(input.discountPercent))
+      : Number(current.discountPercent ?? 0)
+
+    if (nextPrice <= 0 && nextDiscountPercent !== 100) {
+      throw new Error('A zero-price item must have a regular price and a 100% discount.')
+    }
+
+    if (!Number.isInteger(nextDiscountPercent) || nextDiscountPercent < 0 || nextDiscountPercent > 100) {
+      throw new Error('Discount must be a whole number from 0 to 100.')
+    }
+    if (nextOriginalPrice === null && nextDiscountPercent !== 0) {
+      throw new Error('A discount needs the regular price it comes off.')
+    }
+    if (nextOriginalPrice !== null) {
+      if (!Number.isFinite(nextOriginalPrice) || nextOriginalPrice <= 0) {
+        throw new Error('Enter a valid regular price.')
+      }
+      const expectedPrice = nextDiscountPercent > 0
+        ? getSalePrice(nextOriginalPrice, nextDiscountPercent)
+        : nextOriginalPrice
+      if (nextPrice !== expectedPrice) {
+        throw new Error('Final customer price does not match the regular price and discount.')
+      }
+      if (nextDiscountPercent > 0 && nextDiscountPercent < 100 && nextPrice === nextOriginalPrice) {
+        throw new Error('This discount is too small to change the price at two-decimal precision.')
+      }
+    }
+
+    nextRegularPrice = nextOriginalPrice ?? nextPrice
+    if (input.price !== undefined) payload.price = nextPrice
+    if (input.originalPrice !== undefined) payload.original_price = nextOriginalPrice
+    if (input.discountPercent !== undefined) payload.discount_percent = nextDiscountPercent
+  }
+
   if (input.costPrice !== undefined) {
-    payload.cost_price = input.costPrice === null ? null : Number(input.costPrice)
-  }
-  if (input.originalPrice !== undefined) {
-    payload.original_price = input.originalPrice === null ? null : Number(input.originalPrice)
-  }
-  if (input.discountPercent !== undefined) {
-    payload.discount_percent = input.discountPercent === null ? 0 : Number(input.discountPercent)
+    const rawCost = input.costPrice === null ? null : Number(input.costPrice)
+    if (rawCost !== null && (!Number.isFinite(rawCost) || rawCost < 0)) {
+      throw new Error('Enter a valid purchase cost.')
+    }
+    const nextCost = rawCost === null ? null : roundMoney(rawCost)
+    if (nextCost !== null && nextRegularPrice !== null && nextCost > nextRegularPrice) {
+      throw new Error('Purchase cost cannot exceed the regular selling price.')
+    }
+    payload.cost_price = nextCost
+  } else if (pricingChanged && currentProduct?.costPrice != null && currentProduct.costPrice > (nextRegularPrice ?? 0)) {
+    throw new Error('Purchase cost cannot exceed the regular selling price.')
   }
 
   if (input.primaryImage !== undefined || input.image !== undefined) {

@@ -22,7 +22,7 @@ import { radius } from "../../../../constants/sizes";
 import { spacing } from "../../../../constants/spacing";
 import { fontFamily, fontSize, lineHeight, letterSpacing } from "../../../../constants/typography";
 import { formatDate } from "../../../../utils/date";
-import { formatCurrency } from "../../../../utils/currency";
+import { formatCurrency, hasValidDiscount } from "../../../../utils/currency";
 import { normalizeError } from "../../../../utils/errorHandling";
 import { statusTone } from "../../../../utils/statusTone";
 
@@ -191,12 +191,12 @@ export default function AdminProductDetailScreen() {
 
           <View style={styles.priceRow}>
             <Text style={[styles.price, { color: colors.text }]}>{formatCurrency(product.price)}</Text>
-            {product.originalPrice && product.originalPrice > product.price ? (
+            {hasValidDiscount(product.price, product.originalPrice, product.discountPercent) ? (
               <Text style={[styles.original, { color: colors.textMuted }]}>
                 {formatCurrency(product.originalPrice)}
               </Text>
             ) : null}
-            {product.discountPercent ? (
+            {hasValidDiscount(product.price, product.originalPrice, product.discountPercent) ? (
               <StatusBadge label={`-${product.discountPercent}%`} tone="warning" />
             ) : null}
           </View>
