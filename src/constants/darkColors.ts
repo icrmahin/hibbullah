@@ -1,8 +1,8 @@
 // Hibbullah dark theme — deep ink-blue surfaces with bright cobalt controls.
 export const darkBrand = {
-  primary: "#5278F2",
-  primaryDark: "#4168E8",
-  primaryLight: "#7895FF",
+  primary: "#3C5FD9",
+  primaryDark: "#3153C8",
+  primaryLight: "#6685F0",
   primarySoft: "#202F59",
   primaryMuted: "#2A3D70",
   accent: "#AFC1FF",

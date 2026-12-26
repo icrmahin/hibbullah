@@ -62,7 +62,7 @@ export default function CustomerDesktopHeader() {
                 accessibilityState={{ selected: active }}
               >
                 <Icon name={item.icon} size={16} color={active ? colors.textInverse : colors.textMuted} />
-                <Text style={[styles.navLabel, { color: active ? colors.accent : colors.textMuted }]}>{item.label}</Text>
+                <Text style={[styles.navLabel, { color: active ? colors.textInverse : colors.textMuted }]}>{item.label}</Text>
               </Pressable>
             );
           })}
