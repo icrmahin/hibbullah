@@ -151,36 +151,43 @@ export function mapOrder(db: DbOrderRow | null | undefined): Order | null | unde
   const rawItems = (row.order_items ?? row.items ?? []) as DbRecord[]
   const items: OrderItem[] = rawItems.map((it) => {
     const r = it as Record<string, unknown>
+    // A true/false provenance flag is authoritative. Before that flag column
+    // existed, a non-null original_unit_price is itself evidence that the
+    // snapshot-aware checkout migration wrote the pricing snapshot.
+    const explicitSnapshotFlag =
+      typeof r.discount_snapshot_known === 'boolean'
+        ? r.discount_snapshot_known
+        : typeof r.discountSnapshotKnown === 'boolean'
+          ? r.discountSnapshotKnown
+          : undefined
+    const hasStoredOriginalPrice =
+      r.original_unit_price != null || r.originalUnitPrice != null
+    const snapshotKnown = explicitSnapshotFlag ?? hasStoredOriginalPrice
+
     return {
       id: String(r.id ?? ''),
       productId: String(r.product_id ?? r.productId ?? ''),
       productName: String(r.product_name ?? r.productName ?? ''),
       quantity: Number(r.quantity ?? 0),
       unitPrice: Number(r.unit_price ?? r.unitPrice ?? 0),
-      // The explicit provenance flag distinguishes a real 0% snapshot from
-      // legacy rows whose database default wrote 0 without recording a discount.
-      originalUnitPrice:
-        r.discount_snapshot_known !== true && r.discountSnapshotKnown !== true
-          ? undefined
-          : r.original_unit_price != null
-            ? Number(r.original_unit_price)
-            : r.originalUnitPrice != null
-              ? Number(r.originalUnitPrice)
-              : undefined,
-      discountPercent:
-        r.discount_snapshot_known !== true && r.discountSnapshotKnown !== true
-          ? undefined
-          : r.discount_percent != null
-            ? Number(r.discount_percent)
-            : r.discountPercent != null
-              ? Number(r.discountPercent)
-              : undefined,
-      discountSnapshotKnown:
-        typeof r.discount_snapshot_known === 'boolean'
-          ? r.discount_snapshot_known
-          : typeof r.discountSnapshotKnown === 'boolean'
-            ? r.discountSnapshotKnown
-            : undefined,
+      // Never treat the database's legacy discount_percent=0 default as a
+      // genuine 0% discount. If the explicit flag is absent, a stored original
+      // price proves the snapshot was captured by the earlier checkout schema.
+      originalUnitPrice: snapshotKnown
+        ? r.original_unit_price != null
+          ? Number(r.original_unit_price)
+          : r.originalUnitPrice != null
+            ? Number(r.originalUnitPrice)
+            : undefined
+        : undefined,
+      discountPercent: snapshotKnown
+        ? r.discount_percent != null
+          ? Number(r.discount_percent)
+          : r.discountPercent != null
+            ? Number(r.discountPercent)
+            : undefined
+        : undefined,
+      discountSnapshotKnown: snapshotKnown,
       total: Number(r.total ?? 0),
     }
   })

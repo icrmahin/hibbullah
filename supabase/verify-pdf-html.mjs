@@ -251,6 +251,42 @@ try {
     unmarkedLegacyOrder.items[0].discountPercent === undefined &&
     unmarkedLegacyOrder.items[0].originalUnitPrice === undefined)
 
+  const preFlagSnapshotOrder = mappers.mapOrder({
+    id: 'pre-flag-order', status: 'DELIVERED', order_number: 'ORD-PRE-FLAG',
+    subtotal: 735, discount: 132.30, total: 602.70,
+    order_items: [{
+      id: 'revesair-line', product_id: 'revesair', product_name: 'Tab Revesair 10mg',
+      quantity: 1, unit_price: 602.70, original_unit_price: 735.00,
+      discount_percent: 18, total: 602.70,
+    }],
+  })
+  ok('a stored original price proves a pre-flag discount snapshot is known',
+    preFlagSnapshotOrder.items[0].discountSnapshotKnown === true &&
+    preFlagSnapshotOrder.items[0].originalUnitPrice === 735 &&
+    preFlagSnapshotOrder.items[0].discountPercent === 18)
+  const revesairInvoice = html(invoice.buildInvoiceHtml(preFlagSnapshotOrder))
+  ok('Revesair invoice shows regular price ৳735.00, discount 18%, unit price ৳602.70 and line total ৳602.70',
+    revesairInvoice.includes('<td class="price">735.00 TK</td>') &&
+    revesairInvoice.includes('<td class="price">18%</td>') &&
+    revesairInvoice.includes('<td class="price">602.70 TK</td>') &&
+    revesairInvoice.includes('<td class="price final">602.70 TK</td>'))
+
+  const revesairQuantityTwo = mappers.mapOrder({
+    id: 'pre-flag-order-qty-two', status: 'DELIVERED', order_number: 'ORD-PRE-FLAG-2',
+    subtotal: 1470, discount: 264.60, total: 1205.40,
+    order_items: [{
+      id: 'revesair-line-2', product_id: 'revesair', product_name: 'Tab Revesair 10mg',
+      quantity: 2, unit_price: 602.70, original_unit_price: 735.00,
+      discount_percent: 18, total: 1205.40,
+    }],
+  })
+  const revesairQuantityTwoInvoice = html(invoice.buildInvoiceHtml(revesairQuantityTwo))
+  ok('Revesair quantity two keeps unit prices and doubles the line total',
+    revesairQuantityTwoInvoice.includes('<td class="price">735.00 TK</td>') &&
+    revesairQuantityTwoInvoice.includes('<td class="price">18%</td>') &&
+    revesairQuantityTwoInvoice.includes('<td class="price">602.70 TK</td>') &&
+    revesairQuantityTwoInvoice.includes('<td class="price final">1,205.40 TK</td>'))
+
   // Layout regression: expo-print sizes pages in points at 72 ppi, so A4 is
   // 595x842pt. 794x1123 (96-dpi pixels) made an oversized page the invoice
   // filled only ~75% of, and px fonts printed at ~5-7pt.
