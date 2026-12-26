@@ -778,14 +778,14 @@ const code = new Map(allFiles.map((f) => [f, stripComments(readFileSync(f, 'utf8
 {
   const src = code.get(join(SRC, 'lib', 'supabase.ts')) ?? ''
   const checks = [
-    [/import\\s+\\{[^}]*\\bAppState\\b[^}]*\\}\\s+from\\s+['"]react-native['"]/, 'imports React Native AppState'],
-    [/if\\s*\\(\\s*!isWeb\\s*&&\\s*!isSSR\\s*\\)/, 'does not register a native listener during web or SSR'],
-    [/AppState\\.addEventListener\\(\\s*['"]change['"]/, 'registers one app-state listener'],
-    [/state\\s*===\\s*['"]active['"][\\s\\S]*?supabase\\.auth\\.startAutoRefresh\\(\\)/, 'resumes token refresh when the app becomes active'],
-    [/else\\s*\\{[\\s\\S]*?supabase\\.auth\\.stopAutoRefresh\\(\\)/, 'pauses token refresh when the app backgrounds'],
+    [/import\s+\{[^}]*\bAppState\b[^}]*\}\s+from\s+['"]react-native['"]/, 'imports React Native AppState'],
+    [/if\s*\(\s*!isWeb\s*&&\s*!isSSR\s*\)/, 'does not register a native listener during web or SSR'],
+    [/AppState\.addEventListener\(\s*['"]change['"]/, 'registers one app-state listener'],
+    [/state\s*===\s*['"]active['"][\s\S]*?supabase\.auth\.startAutoRefresh\(\)/, 'resumes token refresh when the app becomes active'],
+    [/else\s*\{[\s\S]*?supabase\.auth\.stopAutoRefresh\(\)/, 'pauses token refresh when the app backgrounds'],
   ]
   const missing = checks.filter(([pattern]) => !pattern.test(src)).map(([, label]) => label)
-  const listenerCount = (src.match(/AppState\\.addEventListener\\(\\s*['"]change['"]/g) ?? []).length
+  const listenerCount = (src.match(/AppState\.addEventListener\(\s*['"]change['"]/g) ?? []).length
 
   if (missing.length || listenerCount !== 1) {
     fail('supabase-token-refresh', [
