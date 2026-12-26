@@ -184,6 +184,21 @@ const cases = [
     (s) => s.replace(/\n {2}if \(error\?\.code === 'P0001'[^\n]*\{[\s\S]*?\n {2}\}\n/, '\n'),
   ],
   [
+    'restore the invalid FIFO dollar quote in the historical migration',
+    'supabase/migrations/20261119000000_serialize_order_transactions.sql',
+    (s) => s.replace('as $$\ndeclare', 'as $\ndeclare'),
+  ],
+  [
+    'mark inserts without original price as complete discount snapshots',
+    'supabase/migrations/20261227010000_discount_snapshot_and_linked_returns.sql',
+    (s) => s.replace('new.discount_snapshot_known := new.original_unit_price is not null;', 'new.discount_snapshot_known := true;'),
+  ],
+  [
+    'mark historical discount snapshots as known by default',
+    'supabase/migrations/20261227010000_discount_snapshot_and_linked_returns.sql',
+    (s) => s.replace('discount_snapshot_known boolean not null default false', 'discount_snapshot_known boolean not null default true'),
+  ],
+  [
     'stop sending the order line, so approving a return restores nothing',
     'src/services/returns.ts',
     // Scoped to the `it.` form on purpose. `createReturnRequest` and `createReturnRequests`
@@ -191,7 +206,7 @@ const cases = [
     // — leaving the line the order screen actually uses intact, so the mutation applied and
     // the check still passed. A mutation that cannot fail proves nothing, and this one was
     // proving nothing while reporting as though it were.
-    (s) => s.replace('order_item_id: it.orderItemId ?? null,', 'order_item_id: null,'),
+    (s) => s.replace('order_item_id: it.orderItemId,', 'order_item_id: null,'),
   ],
   [
     'revert the dashboard guard to the role claim the project has never had',

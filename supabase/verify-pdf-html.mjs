@@ -78,6 +78,7 @@ try {
   const statement = await loadTsModule(join(root, 'src/lib/customer-statement-html.ts'))
   const financial = await loadTsModule(join(root, 'src/lib/financial-report-html.ts'))
   const currency = await loadTsModule(join(root, 'src/utils/currency.ts'))
+  const mappers = await loadTsModule(join(root, 'src/lib/mappers.ts'))
 
   console.log('\n=== invoice ===')
   const invoiceHtml = invoice.buildInvoiceHtml(mkOrder())
@@ -168,6 +169,47 @@ try {
     !legacyHtml.includes('<td class="price">0%</td>') &&
     legacyHtml.includes('<td class="price">83.00 TK</td>') &&
     legacyHtml.includes('<td class="price final">166.00 TK</td>'))
+
+  const legacyMappedOrder = mappers.mapOrder({
+    id: 'legacy-order', status: 'DELIVERED', order_number: 'ORD-LEGACY',
+    order_items: [{
+      id: 'legacy-line', product_id: 'legacy-product', product_name: 'Legacy snapshot',
+      quantity: 1, unit_price: 83, discount_percent: 0,
+      original_unit_price: null, discount_snapshot_known: false, total: 83,
+    }],
+  })
+  ok('database-shaped legacy 0% defaults map to an unknown discount snapshot',
+    legacyMappedOrder.items[0].discountSnapshotKnown === false &&
+    legacyMappedOrder.items[0].discountPercent === undefined &&
+    legacyMappedOrder.items[0].originalUnitPrice === undefined)
+  const mappedLegacyHtml = html(invoice.buildInvoiceHtml(legacyMappedOrder))
+  ok('database-shaped legacy 0% defaults print unknown, not 0%',
+    mappedLegacyHtml.includes('<td class="price">—</td>') &&
+    !mappedLegacyHtml.includes('<td class="price">0%</td>'))
+
+  const knownZeroOrder = mappers.mapOrder({
+    id: 'known-order', status: 'DELIVERED', order_number: 'ORD-ZERO',
+    order_items: [{
+      id: 'known-line', product_id: 'known-product', product_name: 'Known zero discount',
+      quantity: 1, unit_price: 83, discount_percent: 0,
+      original_unit_price: 83, discount_snapshot_known: true, total: 83,
+    }],
+  })
+  ok('a genuine 0% snapshot remains a genuine 0%',
+    knownZeroOrder.items[0].discountSnapshotKnown === true &&
+    knownZeroOrder.items[0].discountPercent === 0 &&
+    html(invoice.buildInvoiceHtml(knownZeroOrder)).includes('<td class="price">0%</td>'))
+
+  const unmarkedLegacyOrder = mappers.mapOrder({
+    id: 'unmarked-order', status: 'DELIVERED', order_number: 'ORD-UNMARKED',
+    order_items: [{
+      id: 'unmarked-line', product_id: 'unmarked-product', product_name: 'Unmarked legacy line',
+      quantity: 1, unit_price: 83, discount_percent: 0, total: 83,
+    }],
+  })
+  ok('rows without discount provenance are conservatively treated as unknown',
+    unmarkedLegacyOrder.items[0].discountPercent === undefined &&
+    unmarkedLegacyOrder.items[0].originalUnitPrice === undefined)
 
   // Layout regression: expo-print sizes pages in points at 72 ppi, so A4 is
   // 595x842pt. 794x1123 (96-dpi pixels) made an oversized page the invoice
@@ -268,6 +310,23 @@ try {
   })
   ok('sales report discounts use exact stored original price and quantity',
     summaryValue(discountedSalesHtml, 'Discounts') === money(34))
+
+  const incompleteDiscountReport = financial.buildSalesReportHtml({
+    docTitle: 'Incomplete historical discounts',
+    reportingPeriod: 'Test',
+    asOf: '2026-10-01T00:00:00.000Z',
+    orders: [{
+      order: legacyMappedOrder,
+      orderTotal: 83,
+      isDelivered: true,
+      countsAsValue: true,
+      statusUpper: 'DELIVERED',
+    }],
+  })
+  ok('financial report labels partial discount totals as recorded discounts',
+    summaryValue(incompleteDiscountReport, 'Recorded discounts') === money(0))
+  ok('financial report discloses unknown historical discount lines',
+    html(incompleteDiscountReport).includes('Discount total is partial: 1 historical line item'))
 
   console.log('\n=== localized money input ===')
   ok('dot decimals are accepted', currency.parseMoneyInput('120.50') === 120.5)

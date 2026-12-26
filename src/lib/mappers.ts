@@ -157,20 +157,29 @@ export function mapOrder(db: DbOrderRow | null | undefined): Order | null | unde
       productName: String(r.product_name ?? r.productName ?? ''),
       quantity: Number(r.quantity ?? 0),
       unitPrice: Number(r.unit_price ?? r.unitPrice ?? 0),
+      // The explicit provenance flag distinguishes a real 0% snapshot from
+      // legacy rows whose database default wrote 0 without recording a discount.
       originalUnitPrice:
-        r.original_unit_price != null
-          ? Number(r.original_unit_price)
-          : r.originalUnitPrice != null
-            ? Number(r.originalUnitPrice)
-            : undefined,
-      // Preserve a genuinely missing discount instead of substituting 0:
-      // the PDF layer distinguishes a stored 0% (no discount) from "the
-      // snapshot never captured one" (legacy rows) and must not invent data.
+        r.discount_snapshot_known !== true && r.discountSnapshotKnown !== true
+          ? undefined
+          : r.original_unit_price != null
+            ? Number(r.original_unit_price)
+            : r.originalUnitPrice != null
+              ? Number(r.originalUnitPrice)
+              : undefined,
       discountPercent:
-        r.discount_percent != null
-          ? Number(r.discount_percent)
-          : r.discountPercent != null
-            ? Number(r.discountPercent)
+        r.discount_snapshot_known !== true && r.discountSnapshotKnown !== true
+          ? undefined
+          : r.discount_percent != null
+            ? Number(r.discount_percent)
+            : r.discountPercent != null
+              ? Number(r.discountPercent)
+              : undefined,
+      discountSnapshotKnown:
+        typeof r.discount_snapshot_known === 'boolean'
+          ? r.discount_snapshot_known
+          : typeof r.discountSnapshotKnown === 'boolean'
+            ? r.discountSnapshotKnown
             : undefined,
       total: Number(r.total ?? 0),
     }

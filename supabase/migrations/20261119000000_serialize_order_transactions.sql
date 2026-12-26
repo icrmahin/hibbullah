@@ -29,7 +29,7 @@ returns void
 language plpgsql
 security definer
 set search_path to 'public'
-as $
+as $$
 declare
   v_remaining integer := p_quantity;
   v_inv record;
@@ -101,7 +101,7 @@ begin
     end if;
   end if;
 end;
-$;
+$$;
 
 create or replace function public.create_order(
   p_customer_id uuid,

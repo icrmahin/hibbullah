@@ -118,6 +118,12 @@ export function buildSalesReportHtml(params: {
   // cancelled orders here made "Discounts"/"Delivery fees" disagree with both
   // "Total order value" and the dashboard tiles, which exclude cancelled orders.
   const countedOrders = orders.filter((o) => o.countsAsValue)
+  const unknownDiscountLineCount = countedOrders.reduce(
+    (count, order) => count + (order.order.items || []).filter(
+      (item) => item.discountSnapshotKnown === false || item.discountPercent == null,
+    ).length,
+    0,
+  )
   const discounts = Number(
     countedOrders.reduce((sum, o) => {
       const discount = (o.order.items || []).reduce(
@@ -127,6 +133,7 @@ export function buildSalesReportHtml(params: {
       return sum + discount
     }, 0).toFixed(2),
   )
+  const discountLabel = unknownDiscountLineCount > 0 ? 'Recorded discounts' : 'Discounts'
   const deliveryFees = countedOrders.reduce((sum, o) => sum + Number(o.order.deliveryFee || 0), 0)
 
   const hasOrders = orderCount > 0
@@ -364,9 +371,10 @@ export function buildSalesReportHtml(params: {
       ${summaryCardHtml({ label: 'Cancelled', value: String(statusCounts.CANCELLED || 0) })}
       ${summaryCardHtml({ label: 'Total order value', value: money(totalOrderValue), highlight: true })}
       ${summaryCardHtml({ label: 'Delivered revenue', value: money(deliveredRevenue), highlight: true })}
-      ${summaryCardHtml({ label: 'Discounts', value: money(discounts) })}
+      ${summaryCardHtml({ label: discountLabel, value: money(discounts) })}
       ${summaryCardHtml({ label: 'Delivery fees', value: money(deliveryFees) })}
     </div>
+    ${unknownDiscountLineCount > 0 ? `<div class="data-note">Discount total is partial: ${unknownDiscountLineCount} historical line item(s) have no recorded discount snapshot and are excluded from this figure.</div>` : ''}
 
     <div class="section-title">Orders</div>
     <table class="financial-table">
