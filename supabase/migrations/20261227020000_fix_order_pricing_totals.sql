@@ -19,7 +19,7 @@ begin
 
   if new.price = 0
      and (new.original_price is null or new.discount_percent <> 100) then
-    raise exception 'A zero-price item must have a regular price and a 100% discount';
+    raise exception 'A zero-price item must have a regular price and a 100%% discount';
   end if;
 
   if new.cost_price is not null
