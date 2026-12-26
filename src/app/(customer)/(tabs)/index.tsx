@@ -137,24 +137,15 @@ export default function CustomerHomeScreen() {
           placeholder="Search medicines, brands and health essentials"
         />
 
-        <View style={[styles.hero, { backgroundColor: colors.hero }]}>
-          <View style={styles.heroOrbLarge} />
-          <View style={styles.heroOrbSmall} />
-          <View style={styles.heroEyebrow}>
-            <View style={[styles.heroDot, { backgroundColor: colors.highlight }]} />
-            <Text style={[styles.heroEyebrowText, { color: colors.highlight }]}>PHARMACY CARE, REIMAGINED</Text>
+        <View style={styles.intro}>
+          <View style={[styles.introMark, { backgroundColor: colors.primarySoft }]}>
+            <Icon name="medical-services" size={21} color={colors.accent} />
           </View>
-          <Text style={[styles.heroTitle, { color: colors.textInverse }]}>Everyday health,{"\n"}made easier.</Text>
-          <Text style={[styles.heroBody, { color: colors.textInverse }]}>The medicines and essentials you need, with a simpler way to shop.</Text>
-          <Pressable
-            onPress={() => router.push("/(customer)/(tabs)/products")}
-            style={[styles.heroButton, { backgroundColor: colors.highlight }]}
-            android_ripple={{ color: colors.ripple.neutral }}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.heroButtonText, { color: colors.textOnHighlight }]}>Explore medicines</Text>
-            <Icon name="arrow-forward" size={17} color={colors.textOnHighlight} />
-          </Pressable>
+          <View style={styles.introCopy}>
+            <Text style={[styles.introEyebrow, { color: colors.accent }]}>PHARMACY CARE, MADE CLEAR</Text>
+            <Text style={[styles.introTitle, { color: colors.text }]}>Everyday health, made easier.</Text>
+            <Text style={[styles.introBody, { color: colors.textSecondary }]}>Trusted medicines and essentials, all in one place.</Text>
+          </View>
         </View>
 
         {/*
@@ -268,67 +259,44 @@ export default function CustomerHomeScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    gap: spacing.lg,
+    gap: spacing.xl,
   },
-  hero: {
-    minHeight: 236,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
+  intro: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  introMark: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
+    alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    overflow: "hidden",
-    position: "relative",
+    flexShrink: 0,
   },
-  heroEyebrow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: spacing.xxs },
-  heroDot: { width: 7, height: 7, borderRadius: 4 },
-  heroEyebrowText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.tiny, letterSpacing: 1.1 },
-  heroTitle: {
-    fontFamily: fontFamily.soraBold,
-    fontSize: 30,
-    lineHeight: 37,
-    letterSpacing: -0.8,
-    maxWidth: 280,
+  introCopy: {
+    flex: 1,
+    gap: spacing.xxs,
   },
-  heroBody: {
+  introEyebrow: {
+    fontFamily: fontFamily.pjsBold,
+    fontSize: fontSize.tiny,
+    letterSpacing: 0.9,
+    lineHeight: 14,
+  },
+  introTitle: {
+    fontFamily: fontFamily.soraSemiBold,
+    fontSize: fontSize.title3,
+    lineHeight: 28,
+    letterSpacing: -0.45,
+  },
+  introBody: {
     fontFamily: fontFamily.pjsMedium,
     fontSize: fontSize.caption,
     lineHeight: 18,
-    opacity: 0.82,
-    maxWidth: 260,
-  },
-  heroButton: {
-    alignSelf: "flex-start",
-    minHeight: 42,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.xs,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  heroButtonText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.caption },
-  heroOrbLarge: {
-    position: "absolute",
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    borderWidth: 28,
-    borderColor: "#5278F2",
-    right: -68,
-    top: -62,
-    opacity: 0.5,
-  },
-  heroOrbSmall: {
-    position: "absolute",
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-    backgroundColor: "#F26C4F",
-    right: 28,
-    bottom: -34,
-    opacity: 0.9,
   },
   headerActionWrap: {
     width: 36,

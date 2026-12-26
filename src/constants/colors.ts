@@ -1,68 +1,67 @@
-// Hibbullah — bold modern healthcare identity.
-// Cobalt signals clinical confidence; coral adds human energy; citrus is reserved for emphasis.
+// Hibbullah — pharmacy-first identity: deep medicinal green, charcoal and warm paper.
 export const brand = {
-  primary: "#2855E8",
-  primaryDark: "#2148D0",
-  primaryLight: "#5278F2",
-  primarySoft: "#E8EEFF",
-  primaryMuted: "#D5DFFF",
-  accent: "#244BD0",
-  sage: "#244BD0",
-  sageLight: "#5278F2",
-  sageSoft: "#E8EEFF",
-  gold: "#D5F35B",
-  goldDark: "#B9D83C",
-  goldSoft: "#F1F8D7",
-  signal: "#F26C4F",
-  signalSoft: "#FFF0EC",
-  highlight: "#D5F35B",
-  hero: "#14234B",
+  primary: "#06402B",
+  primaryDark: "#06402B",
+  primaryLight: "#06402B",
+  primarySoft: "#E2E7E5",
+  primaryMuted: "#D4DCD9",
+  accent: "#06402B",
+  sage: "#06402B",
+  sageLight: "#06402B",
+  sageSoft: "#E2E7E5",
+  gold: "#06402B",
+  goldDark: "#06402B",
+  goldSoft: "#E2E7E5",
+  signal: "#06402B",
+  signalSoft: "#E2E7E5",
+  highlight: "#06402B",
+  hero: "#333333",
 } as const;
 
 export const text = {
-  primary: "#111B35",
-  secondary: "#4D5B78",
-  muted: "#65718A",
-  inverse: "#FFFFFF",
-  link: "#244BD0",
-  onHighlight: "#14234B",
+  primary: "#100E09",
+  secondary: "#4C4A46",
+  muted: "#676663",
+  inverse: "#F5F5F5",
+  link: "#06402B",
+  onHighlight: "#F5F5F5",
 } as const;
 
 export const border = {
-  DEFAULT: "#C9D3E6",
-  light: "#DCE3F0",
-  soft: "#E8EDF6",
-  focus: "#2855E8",
+  DEFAULT: "#A9BBB4",
+  light: "#CAD4D1",
+  soft: "#D8DFDD",
+  focus: "#06402B",
   error: "#B3261E",
 } as const;
 
 export const surface = {
-  background: "#F4F6FC",
+  background: "#F6F7F4",
   DEFAULT: "#FFFFFF",
-  overlay: "rgba(10, 20, 42, 0.56)",
-  disabled: "#E2E7F0",
+  overlay: "rgba(16, 14, 9, 0.45)",
+  disabled: "#DEDEDD",
 } as const;
 
 export const status = {
-  success: { DEFAULT: "#19734D", light: "#28A56D", soft: "#E5F5ED", border: "#B9E0CD" },
-  warning: { DEFAULT: "#8A641D", light: "#C18B2B", soft: "#FFF5DF", border: "#F0DCA9" },
-  danger: { DEFAULT: "#B3261E", light: "#DC4B45", soft: "#FBE9E7", border: "#F0C4C0" },
-  info: { DEFAULT: "#2855A8", light: "#4385D6", soft: "#E8F1FF", border: "#C8D9F5" },
+  success: { DEFAULT: "#1A6B4A", light: "#28A745", soft: "#E4F5EC", border: "#B8D4CE" },
+  warning: { DEFAULT: "#826C40", light: "#B89A5A", soft: "#FAF3E4", border: "#E8DFC6" },
+  danger: { DEFAULT: "#B3261E", light: "#DC3545", soft: "#FBE4E2", border: "#F0C4C0" },
+  info: { DEFAULT: "#355C4A", light: "#527B65", soft: "#E8F0EB", border: "#C6D5CB" },
 } as const;
 
 export const util = {
-  black: "#111B35",
-  white: "#FFFFFF",
-  hairline: "#E8EDF6",
-  shadow: "rgba(17, 27, 53, 0.10)",
-  glow: "rgba(40, 85, 232, 0.12)",
-  glowStrong: "rgba(40, 85, 232, 0.20)",
+  black: "#100E09",
+  white: "#F5F5F5",
+  hairline: "#D8DFDD",
+  shadow: "rgba(0, 0, 0, 0.06)",
+  glow: "rgba(6, 64, 43, 0.10)",
+  glowStrong: "rgba(6, 64, 43, 0.18)",
   ripple: {
-    primary: "rgba(40, 85, 232, 0.10)",
-    primaryDark: "rgba(40, 85, 232, 0.16)",
-    onPrimary: "rgba(255, 255, 255, 0.22)",
+    primary: "rgba(6, 64, 43, 0.08)",
+    primaryDark: "rgba(6, 64, 43, 0.12)",
+    onPrimary: "rgba(245, 245, 245, 0.22)",
     danger: "rgba(179, 38, 30, 0.08)",
-    neutral: "rgba(17, 27, 53, 0.06)",
+    neutral: "rgba(16, 14, 9, 0.05)",
   },
 } as const;
 
@@ -73,7 +72,7 @@ export const colors = {
   textMuted: text.muted,
   textInverse: text.inverse,
   textOnHighlight: text.onHighlight,
-  statusInk: "#FFFFFF",
+  statusInk: "#F5F5F5",
   border: border.DEFAULT,
   borderLight: border.light,
   borderSoft: border.soft,

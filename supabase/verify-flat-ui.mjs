@@ -248,8 +248,8 @@ function lineOf(file, needle) {
   // asks is specific — *is the card surface a different lightness from the page?* — and
   // only the `background`/`DEFAULT` pair answers it.
   const checks = [
-    [COLORS, "light", /background:\s*"#F4F6FC"/, /DEFAULT:\s*"#FFFFFF"/],
-    [DARK, "dark", /background:\s*"#0D1428"/, /DEFAULT:\s*"#151F38"/],
+    [COLORS, "light", /background:\s*"#F6F7F4"/, /DEFAULT:\s*"#FFFFFF"/],
+    [DARK, "dark", /background:\s*"#0A0C0B"/, /DEFAULT:\s*"#131615"/],
   ];
   const missing = [];
 

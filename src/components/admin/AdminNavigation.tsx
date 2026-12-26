@@ -34,10 +34,10 @@ export default function AdminNavigation() {
 
   return (
     <>
-      <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: colors.background }]}>
+      <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: colors.backgroundAlt, borderTopColor: colors.borderSoft }]}>
         <View
           style={[
-            styles.island,
+            styles.bar,
             {
               backgroundColor: colors.backgroundAlt,
               borderColor: colors.borderSoft,
@@ -61,13 +61,13 @@ export default function AdminNavigation() {
               <View
                 style={[
                   styles.pill,
-                  active && { backgroundColor: colors.primary },
+                  active && { backgroundColor: colors.primarySoft },
                 ]}
               >
                 <Icon
                   name={item.icon}
                   size={18}
-                  color={active ? colors.textInverse : colors.textMuted}
+                  color={active ? colors.accent : colors.textMuted}
                 />
               </View>
               <Text
@@ -90,8 +90,8 @@ export default function AdminNavigation() {
             accessibilityLabel="Open menu"
             accessibilityState={{ selected: isMenuActive }}
           >
-            <View style={[styles.pill, isMenuActive && { backgroundColor: colors.primary }]}>
-              <Icon name="menu" size={18} color={isMenuActive ? colors.textInverse : colors.textMuted} />
+            <View style={[styles.pill, isMenuActive && { backgroundColor: colors.primarySoft }]}>
+              <Icon name="menu" size={18} color={isMenuActive ? colors.accent : colors.textMuted} />
             </View>
             <Text style={[styles.label, { color: isMenuActive ? colors.accent : colors.textMuted }]}>Menu</Text>
           </Pressable>
@@ -105,36 +105,36 @@ export default function AdminNavigation() {
 
 const styles = StyleSheet.create({
   wrapper: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
   },
-  island: {
+  bar: {
     flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.xs,
+    alignItems: "center",
     paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xxs,
   },
   item: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xxs,
-    minHeight: 40,
+    minHeight: 52,
     paddingHorizontal: spacing.xs,
     overflow: "hidden",
   },
   pill: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
+    width: 34,
+    height: 30,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
   label: {
     fontFamily: fontFamily.pjsSemiBold,
-    fontSize: fontSize.tiny,
-    letterSpacing: 0.1,
-    lineHeight: 11,
+    fontSize: fontSize.caption,
+    letterSpacing: 0.05,
+    lineHeight: 15,
   },
 });
