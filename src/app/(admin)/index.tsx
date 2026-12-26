@@ -18,6 +18,7 @@ import { useBottomInset } from "../../hooks/useBottomInset";
 import LoadingState from "../../components/common/LoadingState";
 import ErrorState from "../../components/common/ErrorState";
 import { radius } from "../../constants/sizes";
+import { config } from "../../constants/config";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, letterSpacing, lineHeight } from "../../constants/typography";
 import { formatCurrency } from "../../utils/currency";
@@ -159,7 +160,7 @@ export default function AdminDashboardScreen() {
     {
       id: "expiring",
       title: "Expiring soon",
-      sub: expiring === 1 ? "1 batch within 60 days" : `${expiring} batches within 60 days`,
+      sub: expiring === 1 ? `1 batch within ${config.expiryWarningDays} days` : `${expiring} batches within ${config.expiryWarningDays} days`,
       count: expiring,
       dot: colors.warning,
       fill: colors.amberSoft,
