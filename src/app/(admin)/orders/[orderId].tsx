@@ -153,7 +153,7 @@ export default function AdminOrderDetailScreen() {
           <Text style={[styles.customer, { color: colors.text }]}>{order.customerName}</Text>
           <StatusBadge label={orderStatusLabel(order.status)} tone={toneForStatus(order.status)} />
           <Text style={[styles.meta, { color: colors.textMuted }]}>Placed: {formatDateTime(order.createdAt)}</Text>
-          <Text style={[styles.meta, { color: colors.textMuted }]}>Total: {formatCurrency(order.total)} · Subtotal {formatCurrency(order.subtotal)} · Delivery {formatCurrency(order.deliveryFee)}</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>Total: {formatCurrency(order.total)} · Subtotal {formatCurrency(order.subtotal)} · Discount {formatCurrency(order.discount)} · Delivery {formatCurrency(order.deliveryFee)}</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>Address: {order.address}</Text>
           {order.customerNote ? (
             <Text style={[styles.meta, { color: colors.textMuted }]}>Customer note: {order.customerNote}</Text>

@@ -95,10 +95,10 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
           <tr>
             <th class="product">Product</th>
             <th class="quantity">Quantity</th>
-            <th class="price">Original Price</th>
+            <th class="price">Regular Price</th>
             <th class="price">Discount (%)</th>
-            <th class="price">Discount Price</th>
-            <th class="price">Final Price</th>
+            <th class="price">Unit Price</th>
+            <th class="price">Line Total</th>
           </tr>
         </thead>
         <tbody>

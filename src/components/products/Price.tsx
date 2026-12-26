@@ -2,12 +2,13 @@ import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, hasValidDiscount } from "../../utils/currency";
 
 type PriceProps = {
   price: number;
   /** Shown struck through only when genuinely higher than `price`. */
   originalPrice?: number;
+  discountPercent?: number;
   /** `card` for grids and rows (17/10), `large` for detail headers (20/13). */
   size?: "card" | "large";
   style?: ViewStyle;
@@ -22,9 +23,9 @@ type PriceProps = {
  * A discounted price is the accent ink, a plain price is body text: price is
  * the figure people scan for, so the saving reads before any label does.
  */
-export default function Price({ price, originalPrice, size = "card", style, numberOfLines }: PriceProps) {
+export default function Price({ price, originalPrice, discountPercent, size = "card", style, numberOfLines }: PriceProps) {
   const colors = useThemeColors();
-  const showsOriginal = originalPrice != null && originalPrice > price;
+  const showsOriginal = hasValidDiscount(price, originalPrice, discountPercent);
 
   return (
     <View style={[styles.row, style]} accessibilityLabel={`Price ${formatCurrency(price)}`}>
@@ -36,7 +37,7 @@ export default function Price({ price, originalPrice, size = "card", style, numb
       </Text>
       {showsOriginal ? (
         <Text style={[size === "large" ? styles.originalLarge : styles.original, { color: colors.textMuted }]} numberOfLines={numberOfLines}>
-          {formatCurrency(originalPrice)}
+          {formatCurrency(originalPrice!)}
         </Text>
       ) : null}
     </View>

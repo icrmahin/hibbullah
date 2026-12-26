@@ -8,9 +8,9 @@ import { fontFamily, fontSize, lineHeight, letterSpacing } from "../../constants
  * `10% OFF` — the corner badge on the photograph, and the one number here the app works
  * out for itself.
  *
- * The caller derives the percentage from the two prices, never from `discountPercent` on
- * the row: a stored percentage sitting next to a price that has not moved would advertise
- * a saving the customer cannot take. `0` means "there is nothing to claim" and the badge
+ * The caller passes a stored percentage only after verifying that the regular price,
+ * payable price and percentage agree at two-decimal precision. A stale percentage cannot
+ * advertise a saving the customer does not receive. `0` means "there is nothing to claim" and the badge
  * disappears rather than rendering `0% OFF`.
  *
  * Top-left of the image is the only corner left free. The favourite sits top-right and the

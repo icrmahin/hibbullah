@@ -144,6 +144,37 @@ const cases = [
     'src/services/notifications.ts',
     (s) => s.replace("requireAffected(data, 'this notification')", ''),
   ],
+  [
+    'store net subtotal as gross and erase the discount on checkout',
+    [
+      'supabase/migrations/20261227020000_fix_order_pricing_totals.sql',
+      HOSTED,
+    ],
+    (s) => {
+      const start = s.lastIndexOf('-- Align the order header with the cart\'s pricing model.')
+      if (start < 0) return s
+      const head = s.slice(0, start)
+      const tail = s.slice(start)
+      return head + tail.replaceAll('        discount = v_discount,', '        discount = 0,')
+    },
+  ],
+  [
+    'calculate the gross order subtotal from the already-discounted sale price',
+    [
+      'supabase/migrations/20261227020000_fix_order_pricing_totals.sql',
+      HOSTED,
+    ],
+    (s) => {
+      const start = s.lastIndexOf('-- Align the order header with the cart\'s pricing model.')
+      if (start < 0) return s
+      const head = s.slice(0, start)
+      const tail = s.slice(start)
+      return head.replace(/$/, '') + tail.replace(
+        'v_cart_subtotal := v_cart_subtotal +\\n      (greatest(coalesce(v_product.original_price, v_product.price), v_product.price) * v_cart_item.quantity);',
+        'v_cart_subtotal := v_cart_subtotal + (v_product.price * v_cart_item.quantity);',
+      )
+    },
+  ],
   // ── profit and restock ──────────────────────────────────────────────────────────
   //
   // Every case below undoes one specific thing that shipped broken. They are grouped here

@@ -7,6 +7,7 @@ import { radius } from "../../constants/sizes";
 import type { Product } from "../../types/product";
 import ProductImage from "./ProductImage";
 import DiscountBadge from "./DiscountBadge";
+import { hasValidDiscount } from "../../utils/currency";
 import Price from "./Price";
 import Icon from "../common/Icon";
 import { useCart } from "../../providers/CartProvider";
@@ -65,8 +66,8 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
    * `sumBasket`, so the card and the total can never disagree about what was saved.
    */
   const original = product.originalPrice;
-  const showsOriginal = !outOfStock && original != null && original > product.price;
-  const offPercent = showsOriginal ? Math.round((1 - product.price / original) * 100) : 0;
+  const showsOriginal = !outOfStock && hasValidDiscount(product.price, original, product.discountPercent);
+  const offPercent = showsOriginal ? Number(product.discountPercent) : 0;
 
   const handleAdd = async () => {
     if (outOfStock || adding) return;
@@ -204,6 +205,7 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
           <Price
             price={product.price}
             originalPrice={showsOriginal ? original : undefined}
+            discountPercent={showsOriginal ? product.discountPercent : undefined}
             style={styles.priceRow}
             numberOfLines={1}
           />

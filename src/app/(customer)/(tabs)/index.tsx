@@ -1,3 +1,4 @@
+import { hasValidDiscount } from "../../../utils/currency";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -70,11 +71,8 @@ export default function CustomerHomeScreen() {
 
   const discounted = useMemo(
     () =>
-      onShelf.filter(
-        (p) =>
-          (p.discountPercent ?? 0) > 0 &&
-          p.originalPrice != null &&
-          p.originalPrice > p.price,
+      onShelf.filter((p) =>
+        hasValidDiscount(p.price, p.originalPrice, p.discountPercent),
       ),
     [onShelf],
   );

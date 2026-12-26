@@ -1,53 +1,106 @@
 import { config } from "../constants/config";
 
+/** Round a money value once to the database's two-decimal currency scale. */
+export const roundMoney = (value: number): number => {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+};
+
+const moneyToCents = (value: number): number =>
+  Math.round((Number.isFinite(value) ? value : 0) * 100);
+
+const centsToMoney = (cents: number): number => cents / 100;
+
 export const formatCurrency = (value: number): string =>
-  `${config.currencySymbol}${value.toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
+  `${config.currencySymbol}${roundMoney(value).toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export const calculateDiscount = (
   price: number,
   discountPercent: number,
-): number => Number((price * (discountPercent / 100)).toFixed(2));
+): number => {
+  const safePercent = Number.isFinite(discountPercent)
+    ? Math.min(Math.max(discountPercent, 0), 100)
+    : 0;
+  return centsToMoney(Math.round(moneyToCents(price) * safePercent / 100));
+};
+
+/** Price after a percentage off, rounded to the two-decimal amount stored in PostgreSQL. */
+export const getSalePrice = (price: number, discountPercent: number): number => {
+  const originalCents = moneyToCents(price);
+  const savingCents = moneyToCents(calculateDiscount(price, discountPercent));
+  return centsToMoney(Math.max(0, originalCents - savingCents));
+};
 
 /**
- * The price after a percentage off, rounded to the kobo the column stores.
- *
- * `price` here is the price *before* the discount. `calculateDiscount` rounds the amount
- * taken off and this rounds the remainder, so `100 - 10%` is exactly 90 and `100 - 100%` is
- * exactly 0 — never 89.99999999999999 written into `numeric(12,2)`.
+ * A discount is displayable only when the regular price and percentage
+ * mathematically reproduce the stored payable price at two-decimal precision.
+ * This keeps old/inconsistent product rows from advertising a false saving.
  */
-export const getSalePrice = (price: number, discountPercent: number): number =>
-  Number((price - calculateDiscount(price, discountPercent)).toFixed(2));
+export const hasValidDiscount = (
+  payablePrice: number,
+  regularPrice?: number | null,
+  discountPercent?: number | null,
+): boolean => {
+  if (
+    regularPrice == null ||
+    !Number.isFinite(regularPrice) ||
+    !Number.isInteger(discountPercent) ||
+    discountPercent! <= 0 ||
+    discountPercent! > 100
+  ) return false;
+
+  const regular = roundMoney(regularPrice);
+  const payable = roundMoney(payablePrice);
+  return regular > payable && getSalePrice(regular, discountPercent!) === payable;
+};
 
 /**
- * One basket's subtotal and its discount, from the numbers the product already carries.
- *
- * `price` is the final price: what the product card shows, what `create_order` charges and
- * what the receipt records. So the discount cannot be `price × discountPercent` — that takes
- * a percentage off a price that has already had it removed, which is how the cart came to
- * quote a total the server would not charge. The saving is instead the gap between the
- * struck-through original and the final price, which is the same figure the card draws
- * beside it, so the two screens cannot disagree about what an item costs.
- *
- * `subtotal - discount` therefore lands on `price × quantity`, which is exactly the line the
- * order stores: the cart, the checkout and the receipt all total the same figure.
+ * Calculate gross basket value and the actual savings from the two prices the
+ * product carries. Price is already the payable unit price; never apply the
+ * percentage a second time here.
  */
 export const sumBasket = (
-  lines: { price: number; originalPrice?: number | null; quantity: number }[],
+  lines: { price: number; originalPrice?: number | null; discountPercent?: number | null; quantity: number }[],
 ): { subtotal: number; discount: number } => {
-  let subtotal = 0;
-  let discount = 0;
+  let subtotalCents = 0;
+  let discountCents = 0;
+
   for (const line of lines) {
-    // An original price below what is being charged is not a discount, so it is ignored —
-    // `ProductCard` uses the same `originalPrice > price` test before drawing it.
-    const was =
-      line.originalPrice != null && line.originalPrice > line.price
-        ? line.originalPrice
-        : line.price;
-    subtotal += was * line.quantity;
-    discount += (was - line.price) * line.quantity;
+    const finalCents = moneyToCents(line.price);
+    const originalCents = hasValidDiscount(line.price, line.originalPrice, line.discountPercent)
+      ? moneyToCents(line.originalPrice!)
+      : finalCents;
+    const grossCents = Math.max(finalCents, originalCents);
+    const quantity = Number.isInteger(line.quantity) && line.quantity > 0
+      ? line.quantity
+      : 0;
+
+    subtotalCents += grossCents * quantity;
+    discountCents += (grossCents - finalCents) * quantity;
   }
-  const round2 = (value: number) => Math.round(value * 100) / 100;
-  return { subtotal: round2(subtotal), discount: round2(discount) };
+
+  return {
+    subtotal: centsToMoney(subtotalCents),
+    discount: centsToMoney(discountCents),
+  };
+};
+
+/** Shared summary used by both the cart fetch and the live cart provider. */
+export const summarizeBasket = (
+  lines: { price: number; originalPrice?: number | null; discountPercent?: number | null; quantity: number }[],
+  deliveryFee: number,
+) => {
+  const { subtotal, discount } = sumBasket(lines);
+  const safeDeliveryFee = roundMoney(deliveryFee);
+  return {
+    subtotal,
+    discount,
+    deliveryFee: safeDeliveryFee,
+    total: roundMoney(subtotal - discount + safeDeliveryFee),
+  };
 };
 
 /**

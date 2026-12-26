@@ -200,6 +200,33 @@ report(
   'new returns require a matching order line and cannot exceed its remaining quantity',
 )
 
+const orderPricingMigration = migrations.find((m) => m.f === '20261227020000_fix_order_pricing_totals.sql')?.sql ?? ''
+const orderPricingBody = (functionBodies(orderPricingMigration).get('public.create_order') ?? '').toLowerCase()
+report(
+  /v_cart_subtotal := v_cart_subtotal[\s\S]*?greatest\(coalesce\(v_product\.original_price, v_product\.price\), v_product\.price\)/i.test(orderPricingBody) &&
+  /v_discount := v_discount[\s\S]*?greatest\(coalesce\(v_product\.original_price, v_product\.price\), v_product\.price\) - v_product\.price/i.test(orderPricingBody) &&
+  /set subtotal = v_subtotal,[\s\S]*?discount = v_discount,[\s\S]*?total = v_total/i.test(orderPricingBody),
+  'checkout stores gross subtotal, exact savings, and net payable total',
+)
+report(
+  /create or replace function public\.validate_product_pricing/i.test(orderPricingMigration) &&
+  /v_expected_price := new\.original_price - round\(new\.original_price \* new\.discount_percent \/ 100, 2\)/i.test(orderPricingMigration) &&
+  /before insert or update of price, original_price, discount_percent, cost_price/i.test(orderPricingMigration) &&
+  /a zero-price item must have a regular price and a 100% discount/i.test(orderPricingMigration) &&
+  /purchase cost cannot exceed the regular selling price/i.test(orderPricingMigration),
+  'database rejects a mismatched regular-price/discount/final-price triple',
+)
+const orderSnapshotAggregateCount = (
+  orderPricingBody.match(/from public\.order_items oi\s+where oi\.order_id = v_order_id/gi) ?? []
+).length
+report(
+  orderSnapshotAggregateCount === 2 &&
+  /case\s+when v_product\.original_price is not null[\s\S]*?then v_product\.original_price[\s\S]*?else v_product\.price/i.test(orderPricingBody) &&
+  /else 0\s+end/i.test(orderPricingBody),
+  'new and appended orders reconcile from verified line snapshots without inventing discounts',
+)
+
+
 // ── search_products must be able to search everything it shows ──────────────────────
 // The bug this exists for: `search_products` returned a `manufacturer_name` column, and
 // never used it in the predicate. `search_products('square')` answered with zero rows on a

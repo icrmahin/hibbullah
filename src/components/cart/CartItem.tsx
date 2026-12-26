@@ -4,7 +4,7 @@ import spacing from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import type { CartItem } from "../../types/cart";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, hasValidDiscount, roundMoney } from "../../utils/currency";
 import ProductImage from "../products/ProductImage";
 import QuantitySelector from "./QuantitySelector";
 
@@ -21,7 +21,8 @@ export default function CartItemRow({
 }) {
   const colors = useThemeColors();
   const original = item.product.originalPrice;
-  const showsOriginal = original != null && original > item.product.price;
+  const showsOriginal = hasValidDiscount(item.product.price, original, item.product.discountPercent);
+  const offPercent = showsOriginal ? Number(item.product.discountPercent) : 0;
 
   return (
     <View
@@ -50,7 +51,7 @@ export default function CartItemRow({
           {showsOriginal ? (
             <Text style={[styles.original, { color: colors.textMuted }]}>
               {"  "}
-              {formatCurrency(original)}
+              {formatCurrency(original!)}{offPercent > 0 ? ` · ${offPercent}% off` : ""}
             </Text>
           ) : null}
         </Text>
@@ -64,7 +65,7 @@ export default function CartItemRow({
       </View>
       <View style={styles.aside}>
         <Text style={[styles.total, { color: colors.text }]} numberOfLines={1}>
-          {formatCurrency(item.product.price * item.quantity)}
+          {formatCurrency(roundMoney(item.product.price * item.quantity))}
         </Text>
         <Pressable
           onPress={onRemove}

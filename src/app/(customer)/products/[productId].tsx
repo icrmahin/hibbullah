@@ -94,7 +94,7 @@ export default function ProductDetailScreen() {
   const details = (
     <>
       <Text style={[styles.name, { color: colors.text }]}>{product.name}</Text>
-      <Price price={product.price} originalPrice={product.originalPrice ?? undefined} size="large" />
+      <Price price={product.price} originalPrice={product.originalPrice ?? undefined} discountPercent={product.discountPercent} size="large" />
       {/*
         No stock readout here. This row used to carry a badge reading "In stock"
         or "Out of stock" plus a low-stock hint, and both are gone: the pharmacy
