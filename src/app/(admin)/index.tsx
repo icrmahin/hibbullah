@@ -188,27 +188,24 @@ export default function AdminDashboardScreen() {
         <ResponsiveContainer sidebarAware maxWidth={isWide ? 1200 : 960}>
           <View style={styles.page}>
             <View style={[styles.commandHero, { backgroundColor: colors.hero }]}>
-              <View style={styles.commandHeroTop}>
+              <View style={styles.commandHeroCopy}>
                 <View style={styles.commandHeroEyebrow}>
                   <View style={[styles.commandHeroDot, { backgroundColor: colors.highlight }]} />
-                  <Text style={[styles.commandHeroLabel, { color: colors.highlight }]}>PHARMACY OPERATIONS</Text>
+                  <Text style={[styles.commandHeroLabel, { color: colors.highlight }]}>OPERATIONS OVERVIEW</Text>
                 </View>
-                <Text style={[styles.commandHeroDate, { color: colors.textInverse }]}>{time}</Text>
-              </View>
-              <Text style={[styles.commandHeroTitle, { color: colors.textInverse }]}>Your pharmacy.{"\n"}In clear view.</Text>
-              <View style={styles.commandHeroBottom}>
-                <Text style={[styles.commandHeroCopy, { color: colors.textInverse }]}>
-                  {fixNow.length === 0 ? "Everything is under control today." : `${fixNow.length} priority ${fixNow.length === 1 ? "item needs" : "items need"} your attention today.`}
+                <Text style={[styles.commandHeroTitle, { color: colors.textInverse }]} numberOfLines={1}>
+                  {fixNow.length === 0 ? "All systems steady" : `${fixNow.length} items need attention`}
                 </Text>
-                <Pressable
-                  onPress={() => fixNow[0] ? fixNow[0].onPress() : open("/(admin)/products/add")}
-                  style={[styles.commandHeroAction, { backgroundColor: colors.highlight }]}
-                  android_ripple={{ color: colors.ripple.neutral }}
-                >
-                  <Text style={[styles.commandHeroActionText, { color: colors.textOnHighlight }]}>{fixNow.length ? "Review" : "Add product"}</Text>
-                  <Icon name="arrow-forward" size={16} color={colors.textOnHighlight} />
-                </Pressable>
               </View>
+              <Pressable
+                onPress={() => fixNow[0] ? fixNow[0].onPress() : open("/(admin)/products/add")}
+                style={[styles.commandHeroAction, { backgroundColor: colors.highlight }]}
+                android_ripple={{ color: colors.ripple.neutral }}
+                accessibilityRole="button"
+                accessibilityLabel={fixNow.length ? "Review priority items" : "Add product"}
+              >
+                <Icon name={fixNow.length ? "arrow-forward" : "add"} size={18} color={colors.textOnHighlight} />
+              </Pressable>
             </View>
             {/* ===== Hero 4 — Sales > Earning > Orders > Stock ===== */}
             <View style={styles.heroGrid}>
@@ -468,21 +465,16 @@ const styles = StyleSheet.create({
   stateScroll: { flexGrow: 1 },
   page: { gap: spacing.lg },
   commandHero: {
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    gap: spacing.md,
-    overflow: "hidden",
+    minHeight: 82, borderRadius: radius.lg, paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center",
+    justifyContent: "space-between", gap: spacing.md,
   },
-  commandHeroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  commandHeroCopy: { flex: 1, gap: spacing.xxs },
   commandHeroEyebrow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   commandHeroDot: { width: 7, height: 7, borderRadius: 4 },
   commandHeroLabel: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.tiny, letterSpacing: 1.1 },
-  commandHeroDate: { fontFamily: fontFamily.pjsMedium, fontSize: fontSize.tiny, opacity: 0.76 },
-  commandHeroTitle: { fontFamily: fontFamily.soraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7 },
-  commandHeroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  commandHeroCopy: { flex: 1, fontFamily: fontFamily.pjsMedium, fontSize: fontSize.caption, lineHeight: 18, opacity: 0.82 },
-  commandHeroAction: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: 40, borderRadius: radius.pill },
-  commandHeroActionText: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.caption },
+  commandHeroTitle: { fontFamily: fontFamily.soraSemiBold, fontSize: fontSize.title3, lineHeight: 25, letterSpacing: -0.35 },
+  commandHeroAction: { width: 42, height: 42, borderRadius: radius.md, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   heroGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   heroCard: { flexGrow: 1, flexBasis: "46%", minHeight: 92, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xxs, overflow: "hidden" },
   heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

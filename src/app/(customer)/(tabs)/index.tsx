@@ -137,17 +137,6 @@ export default function CustomerHomeScreen() {
           placeholder="Search medicines, brands and health essentials"
         />
 
-        <View style={styles.intro}>
-          <View style={[styles.introMark, { backgroundColor: colors.primarySoft }]}>
-            <Icon name="medical-services" size={21} color={colors.accent} />
-          </View>
-          <View style={styles.introCopy}>
-            <Text style={[styles.introEyebrow, { color: colors.accent }]}>PHARMACY CARE, MADE CLEAR</Text>
-            <Text style={[styles.introTitle, { color: colors.text }]}>Everyday health, made easier.</Text>
-            <Text style={[styles.introBody, { color: colors.textSecondary }]}>Trusted medicines and essentials, all in one place.</Text>
-          </View>
-        </View>
-
         {/*
           Header -> search -> banners -> categories -> medicines. The banner comes from
           `advertisements` (an admin writes it) and renders nothing when none is live;
@@ -262,41 +251,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: spacing.xl,
-  },
-  intro: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  introMark: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  introCopy: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  introEyebrow: {
-    fontFamily: fontFamily.pjsBold,
-    fontSize: fontSize.tiny,
-    letterSpacing: 0.9,
-    lineHeight: 14,
-  },
-  introTitle: {
-    fontFamily: fontFamily.soraSemiBold,
-    fontSize: fontSize.title3,
-    lineHeight: 28,
-    letterSpacing: -0.45,
-  },
-  introBody: {
-    fontFamily: fontFamily.pjsMedium,
-    fontSize: fontSize.caption,
-    lineHeight: 18,
   },
   headerActionWrap: {
     width: 36,
