@@ -5,6 +5,7 @@ import { listProducts, PRODUCT_PUBLIC_COLUMNS } from './products'
 import type { ProductCursor } from './products'
 import type { Product } from '../types/product'
 import type { Order } from '../types/order'
+import { config } from '../constants/config'
 
 interface InventoryItemWithProduct {
   id: string
@@ -135,6 +136,9 @@ async function fetchSalesAggregates(since30Iso: string): Promise<AdminSalesAggre
 
 export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
   const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+  const expiryCutoff = new Date()
+  expiryCutoff.setDate(expiryCutoff.getDate() + config.expiryWarningDays)
+  const expiryCutoffDate = expiryCutoff.toISOString().split('T')[0]
   const [
     pendingResult,
     processingResult,
@@ -160,7 +164,7 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       .from('inventory_items')
       .select('id, product_id, batch_number, quantity, status, expiry_date, products(name)')
       .not('expiry_date', 'is', null)
-      .lt('expiry_date', new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0])
+      .lte('expiry_date', expiryCutoffDate)
       .order('expiry_date', { ascending: true })
       .limit(10),
     supabase
