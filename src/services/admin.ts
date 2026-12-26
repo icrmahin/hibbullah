@@ -136,9 +136,11 @@ async function fetchSalesAggregates(since30Iso: string): Promise<AdminSalesAggre
 
 export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
   const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-  const expiryCutoff = new Date()
+  const today = new Date()
+  const todayDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+  const expiryCutoff = new Date(today)
   expiryCutoff.setDate(expiryCutoff.getDate() + config.expiryWarningDays)
-  const expiryCutoffDate = expiryCutoff.toISOString().split('T')[0]
+  const expiryCutoffDate = [expiryCutoff.getFullYear(), String(expiryCutoff.getMonth() + 1).padStart(2, '0'), String(expiryCutoff.getDate()).padStart(2, '0')].join('-')
   const [
     pendingResult,
     processingResult,
@@ -164,6 +166,7 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       .from('inventory_items')
       .select('id, product_id, batch_number, quantity, status, expiry_date, products(name)')
       .not('expiry_date', 'is', null)
+      .gte('expiry_date', todayDate)
       .lte('expiry_date', expiryCutoffDate)
       .order('expiry_date', { ascending: true })
       .limit(10),
