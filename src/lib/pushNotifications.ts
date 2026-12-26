@@ -25,7 +25,6 @@ async function ensureNotificationChannel(): Promise<void> {
     name: "Hibbullah updates",
     description: "Order updates and important account notifications",
     importance: Notifications.AndroidImportance.HIGH,
-    sound: "default",
     vibrationPattern: [0, 250, 250, 250],
     showBadge: true,
   });
