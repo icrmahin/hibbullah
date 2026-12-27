@@ -11,7 +11,6 @@ import SearchBar from "../../../components/common/SearchBar";
 import Icon from "../../../components/common/Icon";
 import CountBadge from "../../../components/common/CountBadge";
 import Chip from "../../../components/common/Chip";
-import LoadingState from "../../../components/common/LoadingState";
 import ProductGridSkeleton from "../../../components/common/ProductGridSkeleton";
 import ErrorState from "../../../components/common/ErrorState";
 import EmptyState from "../../../components/common/EmptyState";
