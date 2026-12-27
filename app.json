@@ -32,6 +32,7 @@
     },
     "plugins": [
       "./plugins/with-arm64-only",
+      "./plugins/with-android-resource-shrinking",
       "expo-router",
       [
         "expo-splash-screen",
