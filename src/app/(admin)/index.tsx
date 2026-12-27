@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   },
   commandHeroCopy: { flex: 1, gap: spacing.xxs },
   commandHeroEyebrow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  commandHeroDot: { width: 7, height: 7, borderRadius: 4 },
+  commandHeroDot: { width: 7, height: 7, borderRadius: radius.pill },
   commandHeroLabel: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.tiny, letterSpacing: 1.1 },
   commandHeroTitle: { fontFamily: fontFamily.soraSemiBold, fontSize: fontSize.title3, lineHeight: 25, letterSpacing: -0.35 },
   commandHeroAction: { width: 42, height: 42, borderRadius: radius.md, alignItems: "center", justifyContent: "center", overflow: "hidden" },
