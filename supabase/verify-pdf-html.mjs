@@ -154,7 +154,7 @@ try {
   })
   const discountedInvoice = html(invoice.buildInvoiceHtml(discountedOrder))
   ok('discounted invoice shows the regular unit price, not the sale price', discountedInvoice.includes('<td class="price">100.00 TK</td>'))
-  ok('discounted invoice prints the stored percentage exactly once', discountedInvoice.includes('<td class="price">10%</td>'))
+  ok('discounted invoice prints the stored percentage exactly once', discountedInvoice.includes('<span class="discount-percent">10%</span>'))
   ok('discounted invoice shows the payable unit price and line total', discountedInvoice.includes('<td class="price">90.00 TK</td>') && discountedInvoice.includes('<td class="price final">900.00 TK</td>'))
   ok('discounted invoice header reconciles gross, savings, delivery and charged total', discountedInvoice.includes('1,000.00 TK') && discountedInvoice.includes('-100.00 TK') && discountedInvoice.includes('80.00 TK') && discountedInvoice.includes('980.00 TK'))
 
@@ -176,10 +176,35 @@ try {
   ok('original unit price is reconstructed with the stored discount percentage',
     multiHtml.includes('<td class="price">100.00 TK</td>'))
 
+  const uromaxInvoice = html(invoice.buildInvoiceHtml(mkOrder({
+    subtotal: 2070,
+    discount: 310.50,
+    deliveryFee: 0,
+    total: 1759.50,
+    items: [{
+      id: 'uromax-line', productId: 'uromax-d', productName: 'Cap Uromax D',
+      quantity: 3, unitPrice: 586.50, originalUnitPrice: 690,
+      discountPercent: 15, discountSnapshotKnown: true,
+      // Deliberately stale: the PDF must not trust this per-unit legacy value.
+      total: 586.50,
+    }],
+  })))
+  ok('Uromax D shows original unit price ৳690.00 and 15% discount', 
+    uromaxInvoice.includes('<td class="price">690.00 TK</td>') &&
+    uromaxInvoice.includes('<span class="discount-percent">15%</span>') &&
+    uromaxInvoice.includes('−103.50 TK / unit'))
+  ok('Uromax D calculates discounted unit price ৳586.50 and line total ৳1,759.50',
+    uromaxInvoice.includes('<td class="price">586.50 TK</td>') &&
+    uromaxInvoice.includes('<td class="price final">1,759.50 TK</td>'))
+  ok('zero delivery prints FREE and the final total reconciles to the line total',
+    uromaxInvoice.includes('FREE !') &&
+    uromaxInvoice.includes('1,759.50 TK') &&
+    !uromaxInvoice.includes('80.00 TK'))
+
   // Brief cases 1, 4 and 5: no discount shows a real 0% (not a dash), a mixed
   // order shows both rows correctly, and the delivery fee reconciles.
   ok('a genuinely undiscounted item shows 0% and its unit price, not dashes',
-    html(invoiceHtml).includes('<td class="price">0%</td>') &&
+    html(invoiceHtml).includes('<span class="discount-percent">0%</span>') &&
     html(invoiceHtml).includes('<td class="price">90.00 TK</td>'))
   const mixedHtml = html(invoice.buildInvoiceHtml(mkOrder({
     subtotal: 1066, discount: 0, deliveryFee: 80, total: 1146,
@@ -189,8 +214,8 @@ try {
     ],
   })))
   ok('a mixed order reconciles line totals, subtotal, delivery fee and total',
-    mixedHtml.includes('<td class="price">0%</td>') &&
-    mixedHtml.includes('<td class="price">17%</td>') &&
+    mixedHtml.includes('<span class="discount-percent">0%</span>') &&
+    mixedHtml.includes('<span class="discount-percent">17%</span>') &&
     mixedHtml.includes('1,066.00 TK') &&
     mixedHtml.includes('80.00 TK') &&
     mixedHtml.includes('1,146.00 TK'))
@@ -205,8 +230,8 @@ try {
     }],
   })))
   ok('a legacy line with no captured discount shows unknowns, not invented values',
-    legacyHtml.includes('<td class="price">—</td>') &&
-    !legacyHtml.includes('<td class="price">0%</td>') &&
+    legacyHtml.includes('<span class="discount-percent">—</span>') &&
+    !legacyHtml.includes('<span class="discount-percent">0%</span>') &&
     legacyHtml.includes('<td class="price">83.00 TK</td>') &&
     legacyHtml.includes('<td class="price final">166.00 TK</td>'))
 
@@ -224,8 +249,8 @@ try {
     legacyMappedOrder.items[0].originalUnitPrice === undefined)
   const mappedLegacyHtml = html(invoice.buildInvoiceHtml(legacyMappedOrder))
   ok('database-shaped legacy 0% defaults print unknown, not 0%',
-    mappedLegacyHtml.includes('<td class="price">—</td>') &&
-    !mappedLegacyHtml.includes('<td class="price">0%</td>'))
+    mappedLegacyHtml.includes('<span class="discount-percent">—</span>') &&
+    !mappedLegacyHtml.includes('<span class="discount-percent">0%</span>'))
 
   const knownZeroOrder = mappers.mapOrder({
     id: 'known-order', status: 'DELIVERED', order_number: 'ORD-ZERO',
@@ -238,7 +263,7 @@ try {
   ok('a genuine 0% snapshot remains a genuine 0%',
     knownZeroOrder.items[0].discountSnapshotKnown === true &&
     knownZeroOrder.items[0].discountPercent === 0 &&
-    html(invoice.buildInvoiceHtml(knownZeroOrder)).includes('<td class="price">0%</td>'))
+    html(invoice.buildInvoiceHtml(knownZeroOrder)).includes('<span class="discount-percent">0%</span>'))
 
   const unmarkedLegacyOrder = mappers.mapOrder({
     id: 'unmarked-order', status: 'DELIVERED', order_number: 'ORD-UNMARKED',
@@ -267,7 +292,7 @@ try {
   const revesairInvoice = html(invoice.buildInvoiceHtml(preFlagSnapshotOrder))
   ok('Revesair invoice shows regular price ৳735.00, discount 18%, unit price ৳602.70 and line total ৳602.70',
     revesairInvoice.includes('<td class="price">735.00 TK</td>') &&
-    revesairInvoice.includes('<td class="price">18%</td>') &&
+    revesairInvoice.includes('<span class="discount-percent">18%</span>') &&
     revesairInvoice.includes('<td class="price">602.70 TK</td>') &&
     revesairInvoice.includes('<td class="price final">602.70 TK</td>'))
 
@@ -283,7 +308,7 @@ try {
   const revesairQuantityTwoInvoice = html(invoice.buildInvoiceHtml(revesairQuantityTwo))
   ok('Revesair quantity two keeps unit prices and doubles the line total',
     revesairQuantityTwoInvoice.includes('<td class="price">735.00 TK</td>') &&
-    revesairQuantityTwoInvoice.includes('<td class="price">18%</td>') &&
+    revesairQuantityTwoInvoice.includes('<span class="discount-percent">18%</span>') &&
     revesairQuantityTwoInvoice.includes('<td class="price">602.70 TK</td>') &&
     revesairQuantityTwoInvoice.includes('<td class="price final">1,205.40 TK</td>'))
 
@@ -309,7 +334,7 @@ try {
     title: 'Discounted Customer Orders',
     asOf: '2026-10-01T00:00:00.000Z',
   }))
-  ok('customer statement uses the same regular price, percentage and payable line values', discountedStatementHtml.includes('<td class="price">100.00 TK</td>') && discountedStatementHtml.includes('<td class="price">10%</td>') && discountedStatementHtml.includes('<td class="price">90.00 TK</td>') && discountedStatementHtml.includes('<td class="price final">900.00 TK</td>'))
+  ok('customer statement uses the same regular price, percentage and payable line values', discountedStatementHtml.includes('<td class="price">100.00 TK</td>') && discountedStatementHtml.includes('<span class="discount-percent">10%</span>') && discountedStatementHtml.includes('<td class="price">90.00 TK</td>') && discountedStatementHtml.includes('<td class="price final">900.00 TK</td>'))
   ok('customer statement totals match the cart and invoice', discountedStatementHtml.includes('1,000.00 TK') && discountedStatementHtml.includes('-100.00 TK') && discountedStatementHtml.includes('980.00 TK'))
 
   const statementHtml = statement.buildCustomerStatementHtml({
@@ -326,7 +351,7 @@ try {
   ok('statement line total includes quantity',
     html(statementHtml).includes('<td class="price final">900.00 TK</td>'))
   ok('statement shows a real 0% for undiscounted items, not a dash',
-    html(statementHtml).includes('<td class="price">0%</td>') &&
+    html(statementHtml).includes('<span class="discount-percent">0%</span>') &&
     html(statementHtml).includes('<td class="price">90.00 TK</td>'))
   ok('statement exposes subtotal, delivery fee and charged total separately',
     html(statementHtml).includes('Subtotal') &&
