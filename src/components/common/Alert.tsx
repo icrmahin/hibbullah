@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius } from "../../constants/sizes";
 import { spacing } from "../../constants/spacing";
@@ -54,9 +54,15 @@ export default function Alert({
         </View>
       </View>
       {actionLabel && onAction ? (
-        <Text style={[styles.action, { color: p.fg }]} onPress={onAction}>
-          {actionLabel}
-        </Text>
+        <Pressable
+          onPress={onAction}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          style={styles.actionButton}
+        >
+          <Text style={[styles.action, { color: p.fg }]}>{actionLabel}</Text>
+        </Pressable>
       ) : null}
     </View>
   );
