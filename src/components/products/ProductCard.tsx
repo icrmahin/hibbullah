@@ -118,7 +118,9 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
           accessibilityLabel={`View ${product.name} details`}
-        />
+        >
+          <View style={StyleSheet.absoluteFill} />
+        </AnimatedPressable>
 
         {/*
           The discount badge lives here rather than in the price row for two reasons. It
