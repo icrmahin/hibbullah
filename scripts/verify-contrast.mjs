@@ -6,9 +6,6 @@
  *   node scripts/verify-contrast.mjs dark       # one theme
  *
  * ── Why this is a script and not a design note ───────────────────────────────────────
- * Three real contrast failures shipped in this project, and every one of them looked
- * correct in a screenshot:
- *
  * The palette is deliberately tested as a set of real foreground/background pairs:
  * signature-blue actions, muted labels, semantic status text, and focus boundaries.
  * A color can look balanced in a screenshot and still fail at the small sizes used for
