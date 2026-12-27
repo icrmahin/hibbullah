@@ -23,7 +23,7 @@ export default function CartSummary({ summary }: { summary: CartSummaryData }) {
       {summary.discount > 0 ? (
         <Row label="Discount" value={`-${formatCurrency(summary.discount)}`} muted />
       ) : null}
-      <Row label="Delivery" value={formatCurrency(summary.deliveryFee)} muted />
+      <Row label="Delivery charge" value={summary.deliveryFee > 0 ? formatCurrency(summary.deliveryFee) : "FREE !"} muted />
       <View style={[styles.totalRow, { borderTopColor: colors.borderSoft }]}>
         <Text style={[styles.total, { color: colors.text }]}>Total</Text>
         <Text style={[styles.total, { color: colors.text }]}>{formatCurrency(summary.total)}</Text>
