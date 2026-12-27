@@ -187,9 +187,7 @@ function AdminIdentity() {
         onValueChange={(next) => {
           setPendingDark(next);
           hapticSelect();
-          requestAnimationFrame(() => {
-            setThemeMode(next ? "dark" : "light");
-          });
+          setThemeMode(next ? "dark" : "light");
         }}
         trackColor={{ false: colors.border, true: colors.primarySoft }}
         thumbColor={isDark ? colors.accent : colors.textMuted}
