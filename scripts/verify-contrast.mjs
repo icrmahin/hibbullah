@@ -124,7 +124,7 @@ const CHECKS = [
   ["danger text on its own soft fill", "danger", "dangerSoft", 4.5],
   ["success text on a card", "success", "backgroundAlt", 4.5],
   ["success text on its own soft fill", "success", "successSoft", 4.5],
-  // Was 2.69:1: the low-stock count on the admin dashboard.
+  // Operational warning text must remain readable on both card and soft-fill surfaces.
   ["warning text on a card", "warning", "backgroundAlt", 4.5],
   ["warning text on its own soft fill", "warning", "warningSoft", 4.5],
   ["info text on a card", "info", "backgroundAlt", 4.5],
