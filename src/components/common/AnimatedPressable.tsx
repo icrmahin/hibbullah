@@ -49,11 +49,7 @@ export default function AnimatedPressable({
 
   const handlePressIn: NonNullable<PressableProps["onPressIn"]> = (event) => {
     if (!disabled && !reduceMotion) {
-      scale.value = withSpring(SCALE[compression], {
-        damping: 20,
-        stiffness: 300,
-        mass: 0.8,
-      });
+      scale.value = withSpring(compressionValues[compression], springConfigs.press);
     }
     onPressIn?.(event);
   };
