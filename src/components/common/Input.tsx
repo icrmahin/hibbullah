@@ -31,18 +31,17 @@ export default function Input({
         style={[
           styles.inputRow,
           {
-            borderColor: focused ? colors.accent : error ? colors.danger : colors.border,
+            borderColor: error ? colors.danger : focused ? colors.borderFocus : colors.border,
             backgroundColor: colors.backgroundAlt,
           },
-          // Focus is the accent border alone (same 1px width): widening the
-          // border on focus used to shift the layout by a pixel.
-          !!error && styles.inputRowError,
           props.editable === false && styles.inputRowDisabled,
         ]}
       >
         {prefix ? <View style={styles.adornment}>{prefix}</View> : null}
         <TextInput
           {...props}
+          accessibilityLabel={props.accessibilityLabel ?? label}
+          accessibilityState={{ disabled: props.editable === false }}
           onFocus={(e) => {
             setFocused(true);
             props.onFocus?.(e);
@@ -64,7 +63,9 @@ export default function Input({
         {suffix ? <View style={styles.adornment}>{suffix}</View> : null}
       </View>
       {error ? (
-        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+        <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">
+          {error}
+        </Text>
       ) : null}
     </View>
   );
@@ -84,7 +85,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
   },
-  inputRowError: {},
   inputRowDisabled: { opacity: opacityToken.disabled },
   input: {
     flex: 1,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   inputWithSuffix: { paddingRight: spacing.xs },
   textArea: {
     minHeight: 120,
-    borderRadius: radius.xl,
+    borderRadius: radius.md,
     textAlignVertical: "top",
     paddingTop: spacing.lg,
   },
