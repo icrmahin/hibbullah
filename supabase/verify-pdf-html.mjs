@@ -388,6 +388,20 @@ try {
     !html(salesHtml).includes('Infinity'))
   ok('sales report uses the approved TK currency code',
     summaryValue(salesHtml, 'Delivery fees')?.endsWith(' TK') === true)
+  const freeDeliverySalesHtml = financial.buildSalesReportHtml({
+    docTitle: 'Free delivery report',
+    reportingPeriod: 'Test',
+    asOf: '2026-10-01T00:00:00.000Z',
+    orders: [{
+      order: mkOrder({ deliveryFee: 0, total: 900 }),
+      orderTotal: 900,
+      isDelivered: true,
+      countsAsValue: true,
+      statusUpper: 'DELIVERED',
+    }],
+  })
+  ok('financial report PDF labels zero delivery charges as FREE',
+    html(freeDeliverySalesHtml).includes('FREE !'))
   ok('financial report repeats table headers and keeps rows together',
     financial.buildSalesReportHtml({
       docTitle: 'Print check',
