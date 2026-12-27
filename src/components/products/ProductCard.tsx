@@ -6,6 +6,7 @@ import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import { radius } from "../../constants/sizes";
 import type { Product } from "../../types/product";
 import ProductImage from "./ProductImage";
+import AnimatedPressable from "../common/AnimatedPressable";
 import DiscountBadge from "./DiscountBadge";
 import { hasValidDiscount } from "../../utils/currency";
 import Price from "./Price";
@@ -110,7 +111,8 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
           Navigation overlay — a sibling of the two controls below, never their parent, so
           the card never renders a button inside a button.
         */}
-        <Pressable
+        <AnimatedPressable
+          compression="subtle"
           onPress={() => onPress?.(product)}
           android_ripple={{ color: colors.ripple.primary, borderless: false }}
           style={StyleSheet.absoluteFill}
@@ -184,7 +186,8 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
         </Pressable>
       </View>
 
-      <Pressable
+      <AnimatedPressable
+        compression="subtle"
         onPress={() => onPress?.(product)}
         android_ripple={{ color: colors.ripple.primary, borderless: false }}
         style={styles.contentPressable}
@@ -215,7 +218,7 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
             numberOfLines={1}
           />
         </View>
-      </Pressable>
+      </AnimatedPressable>
     </View>
   );
 }
