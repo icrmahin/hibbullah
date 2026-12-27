@@ -68,7 +68,7 @@ export default function CartItemRow({
         <Text style={[styles.total, { color: colors.text }]} numberOfLines={1}>
           {formatCurrency(roundMoney(item.product.price * item.quantity))}
         </Text>
-        <Pressable
+        <AnimatedPressable compression="subtle"
           onPress={onRemove}
           hitSlop={8}
           android_ripple={{ color: colors.ripple.neutral, borderless: false }}
