@@ -1,42 +1,43 @@
-// Hibbullah — muted botanical green, deep charcoal and soft sage.
+// Hibbullah — porcelain surfaces, confident blue accents and neutral graphite.
 export const brand = {
-  primary: "#242E25", primaryDark: "#242E25", primaryLight: "#8AAB8F",
-  primarySoft: "#D3E8D6", primaryMuted: "#7C827C", accent: "#242E25",
-  sage: "#8AAB8F", sageLight: "#D3E8D6", sageSoft: "#D3E8D6",
-  gold: "#7C827C", goldDark: "#242E25", goldSoft: "#D3E8D6",
-  signal: "#8AAB8F", signalSoft: "#D3E8D6", highlight: "#8AAB8F", hero: "#21222D", heroText: "#F7F8F5",
+  primary: "#2878F0", primaryDark: "#1F65D1", primaryLight: "#6EA5FF",
+  primarySoft: "#E8F1FF", primaryMuted: "#DCE7F5", accent: "#2878F0",
+  sage: "#8A929F", sageLight: "#DCE1E8", sageSoft: "#EEF1F5",
+  gold: "#A47A35", goldDark: "#76551F", goldSoft: "#F6EEDC",
+  signal: "#2878F0", signalSoft: "#E8F1FF", highlight: "#6EA5FF",
+  hero: "#172B49", heroText: "#FFFFFF",
 } as const;
 export const text = {
-  primary: "#242E25", secondary: "#4B554C", muted: "#7C827C",
-  inverse: "#F7F8F5", link: "#242E25", onHighlight: "#242E25",
+  primary: "#171B24", secondary: "#586171", muted: "#788292",
+  inverse: "#FFFFFF", link: "#2169D8", onHighlight: "#102A50",
 } as const;
 export const border = {
-  DEFAULT: "#C9D6CA", light: "#D7E2D8", soft: "#E3EAE3",
-  focus: "#8AAB8F", error: "#B3261E",
+  DEFAULT: "#E1E5EB", light: "#EAEDF1", soft: "#F0F2F5",
+  focus: "#2878F0", error: "#B3261E",
 } as const;
 export const surface = {
-  background: "#F5F7F3", DEFAULT: "#FFFFFF",
-  overlay: "rgba(33, 34, 45, 0.45)", disabled: "#E4E8E2",
+  background: "#F5F6F8", DEFAULT: "#FFFFFF",
+  overlay: "rgba(23, 27, 36, 0.46)", disabled: "#ECEFF3",
 } as const;
 export const status = {
-  success: { DEFAULT: "#426B4A", light: "#5D8965", soft: "#D3E8D6", border: "#B8D0BC" },
-  warning: { DEFAULT: "#826C40", light: "#A58B58", soft: "#F2EBDD", border: "#E4D9C2" },
+  success: { DEFAULT: "#28734A", light: "#438A61", soft: "#E4F2E9", border: "#C4E2CF" },
+  warning: { DEFAULT: "#936A26", light: "#B4863B", soft: "#FFF4DF", border: "#F0DDB8" },
   danger: { DEFAULT: "#B3261E", light: "#DC3545", soft: "#FBE4E2", border: "#F0C4C0" },
-  info: { DEFAULT: "#59665B", light: "#7C827C", soft: "#E8EEE8", border: "#C9D6CA" },
+  info: { DEFAULT: "#2169D8", light: "#4388E8", soft: "#E8F1FF", border: "#C9DCFA" },
 } as const;
 export const util = {
-  black: "#21222D", white: "#F7F8F5", hairline: "#D7E2D8",
-  shadow: "rgba(33, 34, 45, 0.06)", glow: "rgba(138, 171, 143, 0.10)",
-  glowStrong: "rgba(138, 171, 143, 0.18)",
+  black: "#11151D", white: "#FFFFFF", hairline: "#EAEDF1",
+  shadow: "rgba(23, 27, 36, 0.06)", glow: "rgba(40, 120, 240, 0.08)",
+  glowStrong: "rgba(40, 120, 240, 0.14)",
   ripple: {
-    primary: "rgba(36, 46, 37, 0.08)", primaryDark: "rgba(36, 46, 37, 0.12)",
-    onPrimary: "rgba(247, 248, 245, 0.22)", danger: "rgba(179, 38, 30, 0.08)",
-    neutral: "rgba(33, 34, 45, 0.05)",
+    primary: "rgba(40, 120, 240, 0.08)", primaryDark: "rgba(40, 120, 240, 0.12)",
+    onPrimary: "rgba(255, 255, 255, 0.22)", danger: "rgba(179, 38, 30, 0.08)",
+    neutral: "rgba(23, 27, 36, 0.05)",
   },
 } as const;
 export const colors = {
   ...brand, text: text.primary, textSecondary: text.secondary, textMuted: text.muted,
-  textInverse: text.inverse, textOnHighlight: text.onHighlight, statusInk: "#242E25",
+  textInverse: text.inverse, textOnHighlight: text.onHighlight, statusInk: "#171B24",
   border: border.DEFAULT, borderLight: border.light, borderSoft: border.soft,
   borderFocus: border.focus, borderError: border.error, background: surface.background,
   backgroundAlt: surface.DEFAULT, overlay: surface.overlay,
