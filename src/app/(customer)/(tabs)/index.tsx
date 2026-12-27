@@ -15,6 +15,7 @@ import LoadingState from "../../../components/common/LoadingState";
 import ErrorState from "../../../components/common/ErrorState";
 import EmptyState from "../../../components/common/EmptyState";
 import ProductCard from "../../../components/products/ProductCard";
+import CategoryCard from "../../../components/products/CategoryCard";
 import AdvertisementCarousel from "../../../components/advertisements/AdvertisementCarousel";
 import spacing from "../../../constants/spacing";
 import { radius } from "../../../constants/sizes";
@@ -155,14 +156,13 @@ export default function CustomerHomeScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.discoveryControls}
+          contentContainerStyle={styles.categoryRail}
         >
           {categories.length > 0 ? (
             categories.map((category) => (
-              <Chip
+              <CategoryCard
                 key={category.id}
-                label={category.name}
-                icon="category"
+                category={category}
                 onPress={() =>
                   router.push({
                     pathname: "/(customer)/products/category/[categoryId]",
@@ -282,6 +282,10 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.pjsSemiBold,
     fontSize: fontSize.footnote,
     lineHeight: fontSize.footnote * lineHeight.normal,
+  },
+  categoryRail: {
+    gap: spacing.sm,
+    paddingRight: spacing.lg,
   },
   discoveryControls: {
     gap: spacing.sm,
