@@ -261,6 +261,7 @@ export function buildSalesReportHtml(params: {
     font-variant-numeric: tabular-nums;
     margin: 0;
   }
+  .free-delivery { color: #426B4A; font-weight: 700; letter-spacing: 0.4px; }
   table.financial-table {
     width: 100%;
     table-layout: fixed;
@@ -372,7 +373,7 @@ export function buildSalesReportHtml(params: {
       ${summaryCardHtml({ label: 'Total order value', value: money(totalOrderValue), highlight: true })}
       ${summaryCardHtml({ label: 'Delivered revenue', value: money(deliveredRevenue), highlight: true })}
       ${summaryCardHtml({ label: discountLabel, value: money(discounts) })}
-      ${summaryCardHtml({ label: 'Delivery fees', value: money(deliveryFees) })}
+      ${summaryCardHtml({ label: 'Delivery fees', value: deliveryFees > 0 ? money(deliveryFees) : '<span class="free-delivery">FREE !</span>' })}
     </div>
     ${unknownDiscountLineCount > 0 ? `<div class="data-note">Discount total is partial: ${unknownDiscountLineCount} historical line item(s) have no recorded discount snapshot and are excluded from this figure.</div>` : ''}
 
