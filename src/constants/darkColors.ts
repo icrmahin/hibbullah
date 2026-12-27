@@ -1,7 +1,7 @@
 // Hibbullah dark theme — neutral charcoal surfaces with restrained sage accents.
 export const darkBrand = {
   primary: "#A7C4AC", primaryDark: "#8AAB8F", primaryLight: "#D3E8D6",
-  primarySoft: "#35463A", primaryMuted: "#A0ACA2", accent: "#A7C4AC",
+  primarySoft: "#35463A", primaryMuted: "#2E3931", accent: "#A7C4AC",
   sage: "#8AAB8F", sageLight: "#D3E8D6", sageSoft: "#29372D",
   gold: "#D3E8D6", goldDark: "#A7C4AC", goldSoft: "#353126",
   signal: "#A7C4AC", signalSoft: "#29372D", highlight: "#A7C4AC",
