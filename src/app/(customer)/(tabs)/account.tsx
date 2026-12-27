@@ -109,9 +109,7 @@ export default function AccountScreen() {
   const handleDarkModeToggle = (next: boolean) => {
     setPendingDark(next);
     hapticSelect();
-    requestAnimationFrame(() => {
-      setThemeMode(next ? "dark" : "light");
-    });
+    setThemeMode(next ? "dark" : "light");
   };
 
   return (
