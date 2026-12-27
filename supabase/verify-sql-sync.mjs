@@ -517,24 +517,19 @@ report(
   /set\s+subtotal\s*=\s*v_subtotal\s*,\s*delivery_fee\s*=\s*v_delivery_fee/.test(liveCode),
   'the append path writes the recomputed fee onto the order row',
 )
-// The default must be the higher rate, so an unrecognised district cannot undercharge.
-const feeRule = feeSql.slice(
-  feeSql.indexOf('create or replace function public.delivery_fee_for_district'),
-  feeSql.indexOf('comment on function public.delivery_fee_for_district'),
-)
+// The active database rule is intentionally district-independent: delivery is free.
+const feeRule = feeBodies.get('public.delivery_fee_for_district') ?? ''
 report(
-  /else\s+public\.outside_dhaka_delivery_fee\s*\(\s*\)/.test(feeRule) &&
-    /coalesce\s*\(\s*p_district\s*,\s*''\s*\)/.test(feeRule),
-  'an unrecognised or missing district falls to the standard rate, never the reduced one',
+  /select 0::numeric/.test(feeRule),
+  'the active server delivery rule returns zero for every district',
 )
 
-// The client-side helper must read the config rather than embed its own numbers, or adding
-// a third zone would silently update one side only.
+// The client helper must agree with the server and return zero for both address-aware
+// checkout and the address-free cart estimate.
 report(
-  /deliveryFees\.insideDhaka/.test(feeUtilTs) &&
-    /deliveryFees\.outsideDhaka/.test(feeUtilTs) &&
-    !/\b(?:80|150)\b/.test(feeUtilTs.replace(/^\s*\*.*$/gm, '')),
-  'src/utils/deliveryFee.ts reads both rates from config instead of embedding them',
+  /deliveryFeeForDistrict\([^)]*\): number\s*\{\s*return 0\s*\}/.test(feeUtilTs) &&
+    /lowestDeliveryFee\(\): number\s*\{\s*return 0\s*\}/.test(feeUtilTs),
+  'src/utils/deliveryFee.ts returns zero in cart and checkout',
 )
 // The checkout total is what the customer commits to, so it must be priced from the chosen
 // address rather than reused from the cart page, which has no address to price from.
