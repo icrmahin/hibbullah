@@ -18,7 +18,7 @@ export const layout = {
   touch: 44,
   buttonHeight: 48,
   controlHeightSmall: 38,
-  controlHeight: 46,
+  controlHeight: 48,
   controlHeightLarge: 54,
   inputHeight: 48,
   headerHeight: 48,
