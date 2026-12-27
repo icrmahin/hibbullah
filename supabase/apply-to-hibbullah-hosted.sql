@@ -10104,3 +10104,24 @@ $fn$;
 
 revoke all on function public.create_order(uuid, uuid, text) from public, anon;
 grant execute on function public.create_order(uuid, uuid, text) to authenticated;
+
+
+-- Latest delivery policy: free in every district.
+create or replace function public.inside_dhaka_delivery_fee()
+returns numeric language sql immutable as $fn$ select 0::numeric $fn$;
+
+create or replace function public.outside_dhaka_delivery_fee()
+returns numeric language sql immutable as $fn$ select 0::numeric $fn$;
+
+create or replace function public.delivery_fee_for_district(p_district text)
+returns numeric
+language sql
+immutable
+as $fn$
+  select 0::numeric
+$fn$;
+
+comment on function public.delivery_fee_for_district(text) is
+  'Delivery is free for every district. New orders and pending orders use a zero delivery charge.';
+
+alter table public.orders alter column delivery_fee set default 0;
