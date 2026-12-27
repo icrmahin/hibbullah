@@ -324,7 +324,7 @@ try {
     !/width:\s*794/.test(invoiceWrapperSrc + statementSrc + financialSrc))
   ok('invoice uses readable print typography and full page width',
     invoiceHtml.includes('font-size: 10pt') &&
-    invoiceHtml.includes('padding: 12mm 12mm 14mm') &&
+    invoiceHtml.includes('padding: 14mm 13mm 16mm') &&
     !invoiceHtml.includes('font-size: 7.5px'))
 
   console.log('\n=== customer statement ===')
@@ -356,7 +356,7 @@ try {
   ok('statement exposes subtotal, delivery fee and charged total separately',
     html(statementHtml).includes('Subtotal') &&
     html(statementHtml).includes('900.00 TK') &&
-    html(statementHtml).includes('Delivery fee') &&
+    html(statementHtml).includes('Delivery charge') &&
     html(statementHtml).includes('80.00 TK') &&
     html(statementHtml).includes('Order total') &&
     html(statementHtml).includes('980.00 TK'))
