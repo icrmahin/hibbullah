@@ -20,7 +20,7 @@
 
 import { config } from '../constants/config'
 import { formatDateTime } from '../utils/date'
-import { money, priceCells, esc } from './invoice-html'
+import { money, priceCells, lineTotalOf, esc } from './invoice-html'
 import type { Order } from '../types/order'
 
 /** Minimal customer shape needed by the statements. */
@@ -68,12 +68,18 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       <td class="product">${escText(item.productName || 'Unnamed product')}</td>
       <td class="quantity">${Number(item.quantity || 0)}</td>
       <td class="price">${cells.originalPrice}</td>
-      <td class="price">${cells.discountPercent}</td>
+      <td class="price discount"><span class="discount-percent">${cells.discountPercent}</span><span class="discount-saving">${cells.discountAmount === '—' ? '—' : `−${cells.discountAmount} / unit`}</span></td>
       <td class="price">${cells.discountPrice}</td>
       <td class="price final">${cells.finalPrice}</td>
     </tr>`
     })
     .join('')
+
+  const lineItemsTotal = items.reduce((sum, item) => sum + lineTotalOf(item), 0)
+  const deliveryFee = Number(o.deliveryFee || 0)
+  const orderSubtotal = Number(o.subtotal || 0) || lineItemsTotal + Number(o.discount || 0)
+  const orderDiscount = Math.max(0, orderSubtotal - lineItemsTotal)
+  const orderTotal = lineItemsTotal + deliveryFee
 
   const statusLabel = titleCase(o.status || '—')
   const statusTone = o.status === 'CANCELLED' ? ' status-cancelled' : ''
@@ -96,8 +102,8 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
             <th class="product">Product</th>
             <th class="quantity">Quantity</th>
             <th class="price">Regular Price</th>
-            <th class="price">Discount (%)</th>
-            <th class="price">Unit Price</th>
+            <th class="price">Discount / unit</th>
+            <th class="price">After discount / unit</th>
             <th class="price">Line Total</th>
           </tr>
         </thead>
@@ -107,22 +113,25 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
       </table>
       <div class="order-summary">
         <div class="order-summary-row">
-          <span class="label">Subtotal</span>
-          <span class="value">${money(Number(o.subtotal || 0))}</span>
+          <span class="label">Subtotal (regular prices)</span>
+          <span class="value">${money(orderSubtotal)}</span>
         </div>
-        ${Number(o.discount || 0) > 0 ? `
+        ${orderDiscount > 0 ? `
         <div class="order-summary-row">
-          <span class="label">Order discount</span>
-          <span class="value">-${money(Number(o.discount || 0))}</span>
+          <span class="label">Product discount</span>
+          <span class="value">-${money(orderDiscount)}</span>
         </div>` : ''}
-        ${Number(o.deliveryFee || 0) > 0 ? `
         <div class="order-summary-row">
-          <span class="label">Delivery fee</span>
-          <span class="value">${money(Number(o.deliveryFee || 0))}</span>
-        </div>` : ''}
+          <span class="label">Items total</span>
+          <span class="value">${money(lineItemsTotal)}</span>
+        </div>
+        <div class="order-summary-row delivery-row">
+          <span class="label">Delivery charge</span>
+          <span class="value">${deliveryFee > 0 ? money(deliveryFee) : '<span class="free-delivery">FREE !</span>'}</span>
+        </div>
         <div class="order-total">
           <span class="label">Order total</span>
-          <span class="value">${money(order.orderTotal)}</span>
+          <span class="value">${money(orderTotal)}</span>
         </div>
       </div>
     </div>
@@ -299,17 +308,17 @@ export function buildCustomerStatementHtml(params: {
   table.order-table thead { display: table-header-group; }
   table.order-table tr { page-break-inside: avoid; break-inside: avoid; }
   table.order-table th:nth-child(1),
-  table.order-table td:nth-child(1) { width: 27%; }
+  table.order-table td:nth-child(1) { width: 25%; }
   table.order-table th:nth-child(2),
-  table.order-table td:nth-child(2) { width: 9%; }
+  table.order-table td:nth-child(2) { width: 7%; }
   table.order-table th:nth-child(3),
   table.order-table td:nth-child(3) { width: 15%; }
   table.order-table th:nth-child(4),
-  table.order-table td:nth-child(4) { width: 12%; }
+  table.order-table td:nth-child(4) { width: 18%; }
   table.order-table th:nth-child(5),
   table.order-table td:nth-child(5) { width: 17%; }
   table.order-table th:nth-child(6),
-  table.order-table td:nth-child(6) { width: 20%; }
+  table.order-table td:nth-child(6) { width: 18%; }
   table.order-table thead tr {
     border-top: 1.5px solid #0a0a0a;
     border-bottom: 1.5px solid #0a0a0a;
@@ -342,10 +351,16 @@ export function buildCustomerStatementHtml(params: {
     border-bottom: none;
   }
   table.order-table td {
-    font-size: 9.5pt;
-    padding: 4px 4px;
-    vertical-align: top;
+    font-size: 8.6pt;
+    padding: 7px 4px;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
   }
+  table.order-table td.discount { white-space: normal; }
+  .discount-percent { display: block; font-weight: 700; color: #242E25; }
+  .discount-saving { display: block; margin-top: 2px; color: #7C827C; font-size: 7pt; white-space: nowrap; }
+  table.order-table td.final { font-weight: 700; color: #242E25; }
+  .delivery-row .value, .free-delivery { color: #426B4A; font-weight: 700; }
   .order-summary {
     width: 100%;
     max-width: 260px;
