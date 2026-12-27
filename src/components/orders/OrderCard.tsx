@@ -20,7 +20,7 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
   const colors = useThemeColors();
   const isPending = order.status === "PENDING";
   return (
-    <Pressable
+    <AnimatedPressable compression="subtle"
       style={[
         styles.card,
         {
