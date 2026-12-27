@@ -17,8 +17,8 @@
  *   - thin grey row dividers; black rules around the header and total rows
  *
  * Money figures come from the order snapshot (`orders` + `order_items`), never from
- * live product rows. The header subtotal is gross regular-price value; the stored
- * discount and delivery fee reconcile it to the amount actually charged.
+ * live product rows. The header subtotal is gross regular-price value; the per-line
+ * savings and delivery charge reconcile it to the sum of payable line totals.
  */
 
 import { config } from '../constants/config'
@@ -155,7 +155,7 @@ export const esc = (value: string): string =>
     .replace(/"/g, '&quot;');
 
 /**
- * Builds the invoice HTML. A4 portrait, white background, black typography.
+ * Builds the invoice HTML. A4 portrait with a restrained green-and-paper print palette.
  */
 export function buildInvoiceHtml(order: Order): string {
   const items = order.items || [];
