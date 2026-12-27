@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import AnimatedPressable from "../common/AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius, opacity as opacityToken } from "../../constants/sizes";
 import spacing from "../../constants/spacing";
@@ -38,7 +39,7 @@ export default function QuantitySelector({
         style={[styles.control, atMin && { opacity: opacityToken.disabled }]}
       >
         <Icon name="remove" size={16} color={atMin ? colors.textMuted : colors.accent} />
-      </Pressable>
+      </AnimatedPressable>
       <Text
         style={[styles.value, { color: colors.text }]}
         accessibilityRole="text"
