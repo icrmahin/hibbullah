@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import AnimatedPressable from "../common/AnimatedPressable";
 import { radius } from "../../constants/sizes";
 import spacing from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
@@ -77,7 +78,7 @@ export default function CartItemRow({
           <Text style={[styles.remove, { color: colors.textMuted }]}>
             Remove
           </Text>
-        </Pressable>
+        </AnimatedPressable>
       </View>
     </View>
   );
