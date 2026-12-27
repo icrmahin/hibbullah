@@ -5,18 +5,12 @@ export const config = {
   orderCycleHours: 24,
   defaultPageSize: 20,
   supportEmail: "hibbullah82026@gmail.com",
-  /**
-   * Delivery is a flat ৳80 while serving Dhaka only. The district split is kept
-   * (server rule + client helper still agree via verify:sql-sync) so the
-   * two-tier pricing can return without restructuring, but both tiers are 80.
-   *
-   * `deliveryFee` below remains as the fallback for an order row with no stored fee.
-   */
+  /** Delivery is free for every district. Server and client pricing stay aligned. */
   deliveryFees: {
-    insideDhaka: 80,
-    outsideDhaka: 80,
+    insideDhaka: 0,
+    outsideDhaka: 0,
   },
-  deliveryFee: 80,
+  deliveryFee: 0,
   expiryWarningDays: 60,
 };
 
