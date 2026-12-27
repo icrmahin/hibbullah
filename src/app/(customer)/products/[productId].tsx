@@ -94,7 +94,18 @@ export default function ProductDetailScreen() {
   const details = (
     <>
       <Text style={[styles.name, { color: colors.text }]}>{product.name}</Text>
+      {[product.genericName, product.companyName].filter(Boolean).length > 0 ? (
+        <Text style={[styles.productMeta, { color: colors.textMuted }]}>
+          {[product.genericName, product.companyName].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
       <Price price={product.price} originalPrice={product.originalPrice ?? undefined} discountPercent={product.discountPercent} size="large" />
+      {product.description?.trim() ? (
+        <View style={styles.descriptionBlock}>
+          <Text style={[styles.descriptionTitle, { color: colors.text }]}>About this medicine</Text>
+          <Text style={[styles.description, { color: colors.textSecondary }]}>{product.description}</Text>
+        </View>
+      ) : null}
       {/*
         No stock readout here. This row used to carry a badge reading "In stock"
         or "Out of stock" plus a low-stock hint, and both are gone: the pharmacy
@@ -174,6 +185,22 @@ const styles = StyleSheet.create({
     height: 220,
     marginTop: spacing.md,
     borderRadius: radius.xl,
+  },
+  productMeta: {
+    fontFamily: fontFamily.pjsMedium,
+    fontSize: fontSize.footnote,
+    lineHeight: fontSize.footnote * lineHeight.normal,
+  },
+  descriptionBlock: { gap: spacing.xs, marginTop: spacing.xs },
+  descriptionTitle: {
+    fontFamily: fontFamily.soraSemiBold,
+    fontSize: fontSize.subhead,
+    lineHeight: fontSize.subhead * lineHeight.tight,
+  },
+  description: {
+    fontFamily: fontFamily.pjsRegular,
+    fontSize: fontSize.bodySmall,
+    lineHeight: fontSize.bodySmall * lineHeight.relaxed,
   },
   name: {
     fontFamily: fontFamily.soraSemiBold,
