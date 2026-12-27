@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, startTransition } from "react";
 import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "./AuthProvider";
@@ -79,13 +79,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [authLoading, userId]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
-    setThemeModeState(mode);
-    // The account's choice when signed in, so it stays for that user; the
-    // device-global default is kept in step as the logged-out fallback.
-    if (userId) {
-      AsyncStorage.setItem(userThemeKey(userId), mode).catch(() => {});
-    }
-    AsyncStorage.setItem(LEGACY_THEME_KEY, mode).catch(() => {});
+    // Keep the control responsive; theme-wide repaint is scheduled as a transition.
+    startTransition(() => setThemeModeState(mode));
+    // One durable write only. The legacy key remains the signed-out fallback.
+    const key = userId ? userThemeKey(userId) : LEGACY_THEME_KEY;
+    AsyncStorage.setItem(key, mode).catch(() => {});
   }, [userId]);
 
   const resolved = resolveTheme(themeMode, systemScheme);
