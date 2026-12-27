@@ -106,10 +106,9 @@ export function discountUnitPrice(item: {
 }
 
 /**
- * Persisted line total when the snapshot carries a non-zero one, otherwise
- * unit price x quantity. A stored `0` with a priced item is a missing
- * legacy total (the mapper defaults an absent total to 0), not a free item;
- * a genuine 100%-discount line has unit price 0 and still computes to 0.
+ * The payable line total is always the discounted unit price multiplied by quantity.
+ * The stored total is deliberately ignored because historical rows may contain a
+ * per-unit value or a stale amount after a quantity change.
  */
 export function lineTotalOf(item: {
   unitPrice: number;
@@ -122,16 +121,9 @@ export function lineTotalOf(item: {
 }
 
 /**
- * The four price cells of an order line, shared by the invoice and the
- * customer statement so both documents always agree.
- *
- * "Discount Price" is the discounted unit price (what one unit was charged
- * after the percentage came off) — that is the meaning the approved invoice
- * layout uses, with "Final Price" being that unit price x quantity. A known
- * zero discount therefore renders as `0%` with the unit price in both price
- * columns, never a dash. A dash appears only where the stored snapshot
- * genuinely has no value (percent never captured, or a 100% discount whose
- * original price predates the snapshot column).
+ * The per-unit and line-total cells shared by invoices and statements.
+ * The discount cell shows both the percentage and the amount saved per unit.
+ * A known zero discount renders as 0%; an unknown historical snapshot stays explicit.
  */
 export function priceCells(item: {
   unitPrice: number;
@@ -195,8 +187,9 @@ export function buildInvoiceHtml(order: Order): string {
     };
   });
 
-  // The order's stored subtotal is the source of truth for what was charged; it is
-  // the sum of item final prices. Round to 2dp for display.
+  // Header subtotal is the regular-price amount; line totals are the payable amount.
+  // The invoice reconciles the gross subtotal, product savings, free/paid delivery,
+  // and the sum of all discounted line totals.
   const lineItemsTotal = round2(items.reduce((sum, item) => sum + lineTotalOf(item), 0));
   const deliveryFee = Number(order.deliveryFee || 0);
   const orderSubtotal = Number(order.subtotal || 0) || lineItemsTotal + Number(order.discount || 0);
