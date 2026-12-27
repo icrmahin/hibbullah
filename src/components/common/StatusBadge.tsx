@@ -3,7 +3,8 @@ import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius } from "../../constants/sizes";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
+import type { IconName } from "./Icon";
 
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -12,12 +13,6 @@ type StatusBadgeProps = {
   tone?: StatusTone;
 };
 
-/**
- * One status language: soft fill + 1px tone border + Material icon + uppercase label.
- * The icon carries the meaning on its own (no colour-only signalling), and every
- * status in the app — orders, inventory, returns, batches — renders through this,
- * so PENDING looks identical on the dashboard, the list and the detail screen.
- */
 const ICONS: Record<StatusTone, IconName> = {
   success: "check-circle",
   warning: "warning",
@@ -28,15 +23,13 @@ const ICONS: Record<StatusTone, IconName> = {
 
 export default function StatusBadge({ label, tone = "neutral" }: StatusBadgeProps) {
   const colors = useThemeColors();
-
   const palette = {
     success: { bg: colors.successSoft, fg: colors.success, border: colors.successBorder },
     warning: { bg: colors.warningSoft, fg: colors.warning, border: colors.warningBorder },
     danger: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerBorder },
-    info: { bg: colors.primarySoft, fg: colors.accent, border: colors.borderLight },
+    info: { bg: colors.infoSoft, fg: colors.info, border: colors.infoBorder },
     neutral: { bg: colors.background, fg: colors.textMuted, border: colors.borderLight },
   } as const;
-
   const p = palette[tone];
 
   return (
@@ -65,10 +58,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   text: {
-    fontFamily: fontFamily.semiBold,
+    fontFamily: fontFamily.pjsSemiBold,
     fontSize: fontSize.micro,
     lineHeight: fontSize.micro * lineHeight.tight,
-    letterSpacing: 0.6,
+    letterSpacing: 0.4,
     textTransform: "uppercase",
   },
 });
