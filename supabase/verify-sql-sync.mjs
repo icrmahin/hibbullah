@@ -455,6 +455,13 @@ report(
   sqlInside === sqlOutside,
   `delivery is free in every district (${sqlInside} = ${sqlOutside} = 0)`,
 )
+const freeDeliveryMigration = migrations.find((m) => m.f === '20261227060000_free_delivery.sql')?.sql ?? ''
+report(
+  sqlInside === 0 && sqlOutside === 0 &&
+  /alter column delivery_fee set default 0/i.test(freeDeliveryMigration) &&
+  /where status = 'PENDING'[\\s\\S]*?delivery_fee is distinct from 0/i.test(freeDeliveryMigration),
+  'new and pending orders use free delivery while completed transaction history stays intact',
+)
 
 // The zone district has to actually exist in the picker, or no customer could ever select
 // the district that earns the reduced rate and the cheap tier would be unreachable.
