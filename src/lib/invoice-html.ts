@@ -479,21 +479,21 @@ export function buildInvoiceHtml(order: Order): string {
 
     <div class="totals">
       <div class="totals-row subtotal">
-        <span class="label">Subtotal</span>
+        <span class="label">Subtotal (regular prices)</span>
         <span class="value">${money(orderSubtotal)}</span>
       </div>
       ${orderDiscount > 0 ? `
       <div class="totals-row">
-        <span class="label">Discount</span>
+        <span class="label">Product discount</span>
         <span class="value">-${money(orderDiscount)}</span>
       </div>` : ''}
-      <div class="totals-row delivery">
-        <span class="label">Delivery charge</span>
-        <span class="value">${deliveryFee > 0 ? money(deliveryFee) : '<span class="free-delivery">FREE !</span>'}</span>
-      </div>
       <div class="totals-row items-total">
         <span class="label">Items total</span>
         <span class="value">${money(lineItemsTotal)}</span>
+      </div>
+      <div class="totals-row delivery">
+        <span class="label">Delivery charge</span>
+        <span class="value">${deliveryFee > 0 ? money(deliveryFee) : '<span class="free-delivery">FREE !</span>'}</span>
       </div>
       <div class="totals-row total">
         <span class="label">Total</span>
