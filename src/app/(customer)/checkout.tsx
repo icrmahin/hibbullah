@@ -276,11 +276,8 @@ export default function CheckoutScreen() {
 
   // The total the customer is actually quoted, priced from the address they picked.
   //
-  // Delivery is a flat ৳80 while serving Dhaka only, so cart and checkout agree
-  // by construction. `create_order` computes the same figure from the same
-  // district and writes it onto the order row, so what is shown here is what
-  // gets charged; verify:sql-sync fails if the two implementations of the rule
-  // ever drift.
+  // Delivery is free; the server and client both calculate zero.
+  // The selected address is still required for fulfilment and service-area checks.
   // The customer picked address — one value, read by the contact check above and the fee
   // below.
   const deliveryFee = deliveryFeeForDistrict(selectedAddress?.county);
@@ -303,11 +300,9 @@ export default function CheckoutScreen() {
           </Text>
         </View>
       ))}
-      {selectedAddress?.county ? (
-        <Text style={[styles.feeNote, { color: colors.textMuted }]}>
-          Flat {formatCurrency(deliveryFee)} delivery
-        </Text>
-      ) : null}
+      <Text style={[styles.feeNote, { color: colors.textMuted }]}>
+        Delivery charge: {deliveryFee > 0 ? formatCurrency(deliveryFee) : "FREE !"}
+      </Text>
     </View>
   );
 
