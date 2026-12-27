@@ -202,6 +202,11 @@ function ProductCard({ product, compact, onPress }: ProductCardProps) {
             becomes two — so the cards in a row came out different heights and the grid looked
             broken rather than ragged. Truncating is the lesser cost.
           */}
+          {product.genericName?.trim() ? (
+            <Text style={[styles.generic, { color: colors.textMuted }]} numberOfLines={1}>
+              {product.genericName}
+            </Text>
+          ) : null}
           <Price
             price={product.price}
             originalPrice={showsOriginal ? original : undefined}
