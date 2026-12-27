@@ -28,7 +28,7 @@ export default function QuantitySelector({
         { borderColor: colors.borderLight },
       ]}
     >
-      <Pressable
+      <AnimatedPressable compression="subtle"
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={atMin}
         hitSlop={8}
@@ -47,7 +47,7 @@ export default function QuantitySelector({
       >
         {value}
       </Text>
-      <Pressable
+      <AnimatedPressable compression="subtle"
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={atMax}
         hitSlop={8}
