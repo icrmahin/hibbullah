@@ -12,13 +12,10 @@
       "bundleIdentifier": "com.hibbullah.app"
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#0753D8",
-        "foregroundImage": "./assets/images/logo/hibbullah-android-foreground.png"
-      },
       "predictiveBackGestureEnabled": false,
       "package": "com.hibbullah.app",
-      "versionCode": 8
+      "versionCode": 8,
+      "icon": "./assets/images/logo/hibbullah-main.png"
     },
     "web": {
       "output": "static",
@@ -46,7 +43,7 @@
       [
         "expo-notifications",
         {
-          "color": "#2878F0"
+          "color": "#2169D8"
         }
       ],
       "expo-sharing",
