@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xxs,
-    minHeight: 52,
+    minHeight: 56,
     paddingHorizontal: spacing.xxs,
     overflow: "hidden",
   },
