@@ -24,7 +24,7 @@ export default function AdminProductCard({
   const stockKey = !product.isActive ? "INACTIVE" : product.stock === 0 ? "OUT_OF_STOCK" : low ? "LOW" : "ACTIVE";
 
   return (
-    <Pressable
+    <AnimatedPressable compression="subtle"
       android_ripple={{ color: colors.ripple.primary, borderless: false }}
       style={[
         styles.card,
