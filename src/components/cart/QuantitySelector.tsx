@@ -58,7 +58,7 @@ export default function QuantitySelector({
         style={[styles.control, atMax && { opacity: opacityToken.disabled }]}
       >
         <Icon name="add" size={16} color={atMax ? colors.textMuted : colors.accent} />
-      </Pressable>
+      </AnimatedPressable>
     </View>
   );
 }
