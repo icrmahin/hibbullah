@@ -6,9 +6,9 @@ const logoMain = require("@/assets/images/logo/hibbullah-main.png");
 type AppLogoProps = {
   size?: number;
   style?: StyleProp<ImageStyle>;
-  variant?: "dark" | "white";
 };
 
+/** Shared square brand mark for headers, navigation, and authentication screens. */
 export default function AppLogo({ size = 40, style }: AppLogoProps) {
   return (
     <Image
@@ -23,7 +23,7 @@ export default function AppLogo({ size = 40, style }: AppLogoProps) {
       ]}
       contentFit="cover"
       priority="high"
-      accessibilityLabel="Hibbullah app icon"
+      accessibilityLabel="Hibbullah"
     />
   );
 }
