@@ -13,8 +13,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F5F5F5",
-        "foregroundImage": "./assets/images/logo/hibbullah-main.png"
+        "backgroundColor": "#0753D8",
+        "foregroundImage": "./assets/images/logo/hibbullah-android-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.hibbullah.app",
@@ -36,7 +36,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5F5F5",
+          "backgroundColor": "#F5F6F8",
           "image": "./assets/images/logo/hibbullah-main.png",
           "imageWidth": 88
         }
@@ -45,7 +45,7 @@
       [
         "expo-notifications",
         {
-          "color": "#06402B"
+          "color": "#2878F0"
         }
       ],
       "expo-sharing",

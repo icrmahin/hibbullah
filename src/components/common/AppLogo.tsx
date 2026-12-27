@@ -9,21 +9,21 @@ type AppLogoProps = {
   variant?: "dark" | "white";
 };
 
-export default function AppLogo({ size = 40, style, variant = "dark" }: AppLogoProps) {
+export default function AppLogo({ size = 40, style }: AppLogoProps) {
   return (
     <Image
       source={logoMain}
       style={[
-        { 
-          width: size, 
-          height: size, 
-          borderRadius: size / 2, // FIX: Makes it perfectly round
-        }, 
-        style
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.22,
+        },
+        style,
       ]}
-      contentFit="cover" // NOTE: Ensures the image fills the rounded container fully
+      contentFit="cover"
       priority="high"
-      accessibilityLabel="Hibbullah logo"
+      accessibilityLabel="Hibbullah app icon"
     />
   );
 }
