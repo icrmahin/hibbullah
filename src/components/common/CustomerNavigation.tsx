@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderRadius: radius.lg,
   },
   item: {
     flex: 1,
