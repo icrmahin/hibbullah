@@ -159,8 +159,8 @@ try {
   ok('discounted invoice header reconciles gross, savings, delivery and charged total', discountedInvoice.includes('1,000.00 TK') && discountedInvoice.includes('-100.00 TK') && discountedInvoice.includes('80.00 TK') && discountedInvoice.includes('980.00 TK'))
 
   const multiQuantity = invoice.buildInvoiceHtml(mkOrder({
-    subtotal: 166,
-    discount: 0,
+    subtotal: 200,
+    discount: 34,
     deliveryFee: 0,
     total: 166,
     items: [{
@@ -207,7 +207,7 @@ try {
     html(invoiceHtml).includes('<span class="discount-percent">0%</span>') &&
     html(invoiceHtml).includes('<td class="price">90.00 TK</td>'))
   const mixedHtml = html(invoice.buildInvoiceHtml(mkOrder({
-    subtotal: 1066, discount: 0, deliveryFee: 80, total: 1146,
+    subtotal: 1100, discount: 34, deliveryFee: 80, total: 1146,
     items: [
       { id: 'i1', productId: 'p1', productName: 'Napa 500mg', quantity: 10, unitPrice: 90, discountPercent: 0, total: 900 },
       { id: 'i2', productId: 'p2', productName: 'Voligel', quantity: 2, unitPrice: 83, originalUnitPrice: 100, discountPercent: 17, total: 166 },
@@ -216,7 +216,8 @@ try {
   ok('a mixed order reconciles line totals, subtotal, delivery fee and total',
     mixedHtml.includes('<span class="discount-percent">0%</span>') &&
     mixedHtml.includes('<span class="discount-percent">17%</span>') &&
-    mixedHtml.includes('1,066.00 TK') &&
+    mixedHtml.includes('1,100.00 TK') &&
+    mixedHtml.includes('-34.00 TK') &&
     mixedHtml.includes('80.00 TK') &&
     mixedHtml.includes('1,146.00 TK'))
 
