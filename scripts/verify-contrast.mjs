@@ -9,14 +9,10 @@
  * Three real contrast failures shipped in this project, and every one of them looked
  * correct in a screenshot:
  *
- *   · A primary button in dark mode was a light sage `#8FB8A8` with white text: 2.19:1.
- *   · `textMuted`, behind 275 usages, was 3.37:1 on the page background.
- *   · The low-stock count on the admin dashboard — the most safety-relevant number in the
- *     app — was gold at 2.69:1 on white.
- *
- * None of them look wrong in isolation. A pale mint button looks deliberate. A soft grey
- * caption looks like good hierarchy. Warm gold on white looks like a brand decision. The
- * defect only appears as a *number*, and nobody computes contrast numbers by eye.
+ * The palette is deliberately tested as a set of real foreground/background pairs:
+ * signature-blue actions, muted labels, semantic status text, and focus boundaries.
+ * A color can look balanced in a screenshot and still fail at the small sizes used for
+ * captions, badges, and operational metadata. Contrast is measured, not judged by eye.
  *
  * ── Why the pairs are enumerated rather than scanned ────────────────────────────────
  * A script that scanned every `backgroundColor`/`color` pairing in the source would report
@@ -107,8 +103,8 @@ const CHECKS = [
   ["accent on a muted accent fill", "accent", "primaryMuted", 4.5],
 
   // ── labels on fills ───────────────────────────────────────────────────────────────
-  // `textInverse` is the brand-fill label: #06402B is dark in both themes, so its
-  // label is paper in both (~15:1 light, ~15:1 dark).
+  // `textInverse` is the brand-fill label: white on the dark blue light-theme fill,
+  // and deep ink on the light blue dark-theme fill.
   ["label on a primary fill", "textInverse", "primary", 4.5],
   ["label on a primary fill, pressed", "textInverse", "primaryDark", 4.5],
   // Status fills invert between themes, so their label inverts too — that is what
