@@ -1,0 +1,95 @@
+# Hibbullah redesign implementation status
+
+Branch: `feat/operations-and-reliability`
+
+This is an implementation tracker, not a device-QA sign-off. Items are checked only where the code/configuration work is in place. Phase 7 remains pending for the final validation pass.
+
+## Phase 1 — Brand identity and design foundation
+
+- [x] Establish the signature-blue / porcelain-neutral direction.
+- [x] Update light and dark color tokens.
+- [x] Create and integrate the Hibbullah logo concept.
+- [x] Add a full-bleed launcher icon asset; remove the white presentation canvas from the app icon artwork.
+- [x] Use the shared logo component across customer, admin, and authentication surfaces.
+- [x] Document typography, spacing, radii, surface, shadow, and icon rules.
+- [x] Calculate all 27 contrast pairs against the current light and dark token values; both themes pass the listed thresholds.
+
+Notes:
+- Sora and Plus Jakarta Sans are already loaded at app startup.
+- The Android launcher currently uses the full-bleed square icon asset. A separate adaptive foreground/monochrome asset has not been added.
+
+## Phase 2 — Shared UI components
+
+- [x] Buttons and press/disabled/loading states.
+- [x] Inputs, search bars, and form-field hierarchy.
+- [x] Cards and product containers.
+- [x] Badges and semantic status indicators.
+- [x] Shared modal, dialog, and confirmation surfaces.
+- [x] Shared headers and customer/admin navigation surfaces.
+- [x] Shared loading, empty, and error states.
+
+## Phase 3 — Customer application
+
+- [x] Refresh home category discovery with compact category tiles.
+- [x] Apply shared product-list, search, and filter components.
+- [x] Improve product cards with generic medicine names.
+- [x] Improve product detail hierarchy with generic name, manufacturer, and description.
+- [x] Apply the shared visual system to cart and checkout.
+- [x] Apply the shared visual system to order history and tracking.
+- [x] Apply the shared visual system and logo treatment to account/profile screens.
+
+Notes:
+- Existing cart, checkout, order, and account layouts were retained where their hierarchy was already clear; shared styling and controls now follow the new system.
+
+## Phase 4 — Admin application
+
+- [x] Apply the new palette and geometry to the dashboard.
+- [x] Apply shared status, action, and card components to order management.
+- [x] Refresh product-management card interactions.
+- [x] Apply the shared system to inventory and expiry screens.
+- [x] Apply the shared system to customer-management screens.
+- [x] Apply the shared system to reports and financial screens.
+- [x] Apply shared logo and navigation treatment.
+
+Notes:
+- Existing operational information density was preserved; admin workflows were not simplified at the expense of useful data.
+
+## Phase 5 — Motion and interactions
+
+- [x] Add restrained native stack screen transitions.
+- [x] Centralize Reanimated spring, timing, and compression presets.
+- [x] Add press feedback to buttons, category/product cards, order cards, admin product cards, cart removal, and quantity controls.
+- [x] Retain native modal fade transitions.
+- [x] Add a low-cost product skeleton using one shared UI-thread opacity animation.
+- [x] Add reduced-motion-aware transitions for loading, empty, and error states.
+- [x] Respect reduced-motion preferences in animated press feedback and carousel autoplay.
+
+## Phase 6 — Performance optimization
+
+- [x] Retain Expo Image disk/memory caching and recycling keys.
+- [x] Retain FlashList virtualization for large product/order lists.
+- [x] Keep press and skeleton animations on the Reanimated UI thread.
+- [x] Keep the Android arm64-only build configuration.
+- [x] Enable Android release resource shrinking through the Expo config plugin.
+- [ ] Audit/remove unused dependencies and assets.
+- [ ] Measure memory and frame performance on low-end Android hardware.
+
+## Phase 7 — Final quality assurance
+
+All items below remain pending until the final validation pass:
+
+- [ ] Verify every customer workflow.
+- [ ] Verify every admin workflow.
+- [ ] Test light and dark themes on device.
+- [ ] Check small-screen layouts.
+- [ ] Re-test pricing and discount calculations.
+- [ ] Re-test PDF consistency.
+- [ ] Run TypeScript, lint, and relevant automated tests.
+- [ ] Generate and install an Android build; verify launcher icon and native configuration.
+- [ ] Check memory usage and animation smoothness on a lower-end Android device.
+
+## Validation record
+
+- Contrast calculation: 27/27 pairs pass in light mode and 27/27 in dark mode.
+- Repository typecheck, lint, automated tests, Gradle build, and physical-device tests have not been run in this environment.
+- No production Supabase schema or business logic was changed as part of this visual implementation.
