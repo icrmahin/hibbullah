@@ -3,6 +3,7 @@ import { useThemeColors } from "../../providers/ThemeProvider";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import Button from "./Button";
+import FadeIn from "./FadeIn";
 import Icon from "./Icon";
 import type { IconName } from "./Icon";
 
@@ -44,18 +45,21 @@ export default function StateView({
 
   if (variant === "loading") {
     return (
-      <View style={styles.container} accessibilityRole="progressbar" accessibilityLabel={label}>
-        <ActivityIndicator size="small" color={colors.accent} />
-        <Text style={[styles.message, { color: colors.textMuted }]}>{label}</Text>
-      </View>
+      <FadeIn variant="fade" duration={180} style={styles.container}>
+        <View accessibilityRole="progressbar" accessibilityLabel={label} style={styles.stateContent}>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={[styles.message, { color: colors.textMuted }]}>{label}</Text>
+        </View>
+      </FadeIn>
     );
   }
 
   return (
-    <View
-      style={styles.container}
-      accessibilityRole={variant === "error" ? "alert" : undefined}
-    >
+    <FadeIn variant="fade" duration={180} style={styles.container}>
+      <View
+        style={styles.stateContent}
+        accessibilityRole={variant === "error" ? "alert" : undefined}
+      >
       {variant === "error" ? (
         <View style={[styles.iconWell, { backgroundColor: colors.dangerSoft }]}>
           <Icon name="error-outline" size={22} color={colors.danger} />
@@ -72,7 +76,8 @@ export default function StateView({
       {actionLabel && onAction ? (
         <Button title={actionLabel} onPress={onAction} variant="secondary" />
       ) : null}
-    </View>
+      </View>
+    </FadeIn>
   );
 }
 
@@ -85,6 +90,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
+  stateContent: { alignItems: "center", justifyContent: "center", gap: spacing.sm },
   iconWell: {
     width: ICON_WELL_SIZE,
     height: ICON_WELL_SIZE,
