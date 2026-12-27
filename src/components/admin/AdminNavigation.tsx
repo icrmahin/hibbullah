@@ -49,11 +49,8 @@ export default function AdminNavigation() {
           return (
             <Pressable
               key={item.label}
-              style={[
-                styles.item,
-              ]}
+              style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
               onPress={() => router.replace(item.path as never)}
-              android_ripple={{ color: colors.ripple.primary }}
               accessibilityRole="button"
               accessibilityLabel={`Open ${item.label}`}
               accessibilityState={{ selected: active }}
@@ -83,9 +80,8 @@ export default function AdminNavigation() {
         })}
 
           <Pressable
-            style={styles.item}
+            style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
             onPress={() => setDrawerOpen(true)}
-            android_ripple={{ color: colors.ripple.primary }}
             accessibilityRole="button"
             accessibilityLabel="Open menu"
             accessibilityState={{ selected: isMenuActive }}
@@ -124,6 +120,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     overflow: "hidden",
   },
+  itemPressed: { opacity: 0.72 },
   pill: {
     width: 34,
     height: 30,
