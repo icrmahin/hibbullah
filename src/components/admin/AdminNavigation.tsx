@@ -34,7 +34,7 @@ export default function AdminNavigation() {
 
   return (
     <>
-      <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: colors.backgroundAlt, borderTopColor: colors.borderSoft }]}>
+      <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: colors.background }]}>
         <View
           style={[
             styles.bar,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   wrapper: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
-    borderTopWidth: 1,
+    borderTopWidth: 0,
   },
   bar: {
     flexDirection: "row",
