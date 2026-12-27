@@ -101,7 +101,7 @@ function orderBlockHtml(order: StatementOrder, index: number, total: number): st
           <tr>
             <th class="product">Product</th>
             <th class="quantity">Quantity</th>
-            <th class="price">Regular Price</th>
+            <th class="price">Regular / unit</th>
             <th class="price">Discount / unit</th>
             <th class="price">After discount / unit</th>
             <th class="price">Line Total</th>
