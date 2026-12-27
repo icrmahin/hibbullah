@@ -423,39 +423,29 @@ report(
 // kept passing off six superseded copies that hard-code the old flat rate while the live
 // function had already moved on. A check that validates dead code is worse than no check,
 // because it reports green.
-const FEE_MIGRATION = `${MIGRATIONS_DIR}/20260927040000_district_delivery_fee.sql`
-const feeSql = readFileSync(FEE_MIGRATION, 'utf8')
-// Flat-rate change lives here; the district file above keeps the rule shape and
-// create_order, which the checks below still read from it.
-const FEE_RATES_MIGRATION = `${MIGRATIONS_DIR}/20261003040000_flat_delivery_fee_80.sql`
-const feeRatesSql = readFileSync(FEE_RATES_MIGRATION, 'utf8')
+const feeSql = readFileSync(`${MIGRATIONS_DIR}/20260927040000_district_delivery_fee.sql`, 'utf8')
+const feeBodies = merged(migrations.map((m) => m.sql), functionBodies)
 const configTs = readFileSync('src/constants/config.ts', 'utf8')
 const districtsTs = readFileSync('src/constants/districts.ts', 'utf8')
 const feeUtilTs = readFileSync('src/utils/deliveryFee.ts', 'utf8')
 
-/** The single numeric literal inside one of the constant functions. */
-const sqlNumberIn = (sql, name) =>
-  Number(
-    sql.match(new RegExp(`function\\s+public\\.${name}\\s*\\(\\s*\\)[^$]*\\$\\$?\\w*\\$?\\s*select\\s*([\\d.]+)`, 'i'))?.[1],
-  )
-/** The single quoted literal inside one of the constant functions. */
-const sqlText = (name) =>
-  feeSql.match(new RegExp(`function\\s+public\\.${name}\\s*\\(\\s*\\)[^$]*\\$\\$?\\w*\\$?\\s*select\\s*'([^']+)'`, 'i'))?.[1]
-
-const sqlInside = sqlNumberIn(feeSql, 'inside_dhaka_delivery_fee')
-const sqlOutside = sqlNumberIn(feeRatesSql, 'outside_dhaka_delivery_fee')
-const sqlZone = sqlText('inside_dhaka_district')
-const tsInside = Number(configTs.match(/insideDhaka\s*:\s*([\d.]+)/)?.[1])
-const tsOutside = Number(configTs.match(/outsideDhaka\s*:\s*([\d.]+)/)?.[1])
+/** Read the active constant function after all migrations have been composed. */
+const sqlNumberIn = (name) =>
+  Number((feeBodies.get(`public.${name}`) ?? '').match(/select\\s+([\\d.]+)/i)?.[1])
+const sqlInside = sqlNumberIn('inside_dhaka_delivery_fee')
+const sqlOutside = sqlNumberIn('outside_dhaka_delivery_fee')
+const sqlZone = feeSql.match(/function\\s+public\\.inside_dhaka_district\\s*\\(\\s*\\)[^$]*\\$\\$?\\w*\\$?\\s*select\\s*'([^']+)'/i)?.[1]
+const tsInside = Number(configTs.match(/insideDhaka\\s*:\\s*([\\d.]+)/)?.[1])
+const tsOutside = Number(configTs.match(/outsideDhaka\\s*:\\s*([\\d.]+)/)?.[1])
 const tsZone = districtsTs.match(/INSIDE_DHAKA_DISTRICT\s*=\s*"([^"]+)"/)?.[1]
 
 report(
-  Number.isFinite(sqlInside) && sqlInside === tsInside && sqlInside === 80,
-  `the inside-Dhaka rate agrees: SQL ${sqlInside} = config.deliveryFees.insideDhaka ${tsInside} = 80`,
+  Number.isFinite(sqlInside) && sqlInside === tsInside && sqlInside === 0,
+  `the inside-Dhaka rate agrees: SQL ${sqlInside} = config.deliveryFees.insideDhaka ${tsInside} = 0`,
 )
 report(
-  Number.isFinite(sqlOutside) && sqlOutside === tsOutside && sqlOutside === 80,
-  `the outside-Dhaka rate agrees: SQL ${sqlOutside} = config.deliveryFees.outsideDhaka ${tsOutside} = 80 (flat rate)`,
+  Number.isFinite(sqlOutside) && sqlOutside === tsOutside && sqlOutside === 0,
+  `the outside-Dhaka rate agrees: SQL ${sqlOutside} = config.deliveryFees.outsideDhaka ${tsOutside} = 0 (free delivery)`,
 )
 report(
   Boolean(sqlZone) && sqlZone === tsZone && sqlZone === 'Dhaka',
@@ -463,7 +453,7 @@ report(
 )
 report(
   sqlInside === sqlOutside,
-  `delivery is a flat rate (${sqlInside} = ${sqlOutside}) while serving Dhaka only`,
+  `delivery is free in every district (${sqlInside} = ${sqlOutside} = 0)`,
 )
 
 // The zone district has to actually exist in the picker, or no customer could ever select
