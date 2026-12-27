@@ -319,18 +319,15 @@ export function buildCustomerStatementHtml(params: {
   table.order-table td:nth-child(5) { width: 17%; }
   table.order-table th:nth-child(6),
   table.order-table td:nth-child(6) { width: 18%; }
-  table.order-table thead tr {
-    border-top: 1.5px solid #0a0a0a;
-    border-bottom: 1.5px solid #0a0a0a;
-  }
+  table.order-table thead tr { background: #242E25; }
   table.order-table th {
     font-size: 8.5pt;
     font-weight: 700;
     letter-spacing: 0;
-    color: #222222;
-    padding: 5px 4px;
-    text-align: left;
-    border-bottom: 1.5px solid #0a0a0a;
+    color: #FFFFFF;
+    padding: 7px 4px;
+    text-align: right;
+    border-bottom: 1.5px solid #242E25;
   }
   table.order-table th.quantity,
   table.order-table td.quantity { text-align: center; }
@@ -344,6 +341,8 @@ export function buildCustomerStatementHtml(params: {
     text-align: left;
     overflow-wrap: break-word;
   }
+  table.order-table th.quantity,
+  table.order-table td.quantity { text-align: center; }
   table.order-table tbody tr {
     border-bottom: 0.5px solid #bbbbbb;
   }
@@ -710,11 +709,9 @@ export function buildAllCustomersHtml(params: {
     font-size: 10.5pt;
   }
   .orders-list .order-table th.quantity,
-  .orders-list .order-table td.quantity,
+  .orders-list .order-table td.quantity { text-align: center; }
   .orders-list .order-table th.price,
-  .orders-list .order-table td.price {
-    text-align: right;
-  }
+  .orders-list .order-table td.price { text-align: right; }
   .orders-list .order-table th.product,
   .orders-list .order-table td.product {
     text-align: left;
@@ -726,19 +723,22 @@ export function buildAllCustomersHtml(params: {
     border-bottom: none;
   }
   .orders-list .order-table td {
-    font-size: 9.5pt;
-    padding: 4px 4px;
-    vertical-align: top;
+    font-size: 8.6pt;
+    padding: 7px 4px;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
   }
+  .orders-list .order-table td.discount { white-space: normal; }
+  .orders-list .order-table td.final { font-weight: 700; color: #242E25; }
   .orders-list .order-table th {
-    font-size: 8.5pt;
+    font-size: 8pt;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: #222222;
-    padding: 5px 4px;
-    text-align: left;
-    border-bottom: 1.5px solid #0a0a0a;
+    letter-spacing: 0;
+    color: #FFFFFF;
+    background: #242E25;
+    padding: 7px 4px;
+    text-align: right;
+    border-bottom: 1.5px solid #242E25;
   }
   .orders-list .order-table {
     width: 100%;
@@ -749,17 +749,17 @@ export function buildAllCustomersHtml(params: {
   .orders-list .order-table thead { display: table-header-group; }
   .orders-list .order-table tr { page-break-inside: avoid; break-inside: avoid; }
   .orders-list .order-table th:nth-child(1),
-  .orders-list .order-table td:nth-child(1) { width: 27%; }
+  .orders-list .order-table td:nth-child(1) { width: 25%; }
   .orders-list .order-table th:nth-child(2),
-  .orders-list .order-table td:nth-child(2) { width: 9%; }
+  .orders-list .order-table td:nth-child(2) { width: 7%; }
   .orders-list .order-table th:nth-child(3),
   .orders-list .order-table td:nth-child(3) { width: 15%; }
   .orders-list .order-table th:nth-child(4),
-  .orders-list .order-table td:nth-child(4) { width: 12%; }
+  .orders-list .order-table td:nth-child(4) { width: 18%; }
   .orders-list .order-table th:nth-child(5),
   .orders-list .order-table td:nth-child(5) { width: 17%; }
   .orders-list .order-table th:nth-child(6),
-  .orders-list .order-table td:nth-child(6) { width: 20%; }
+  .orders-list .order-table td:nth-child(6) { width: 18%; }
   .orders-list .order-table td.product {
     text-align: left;
     overflow-wrap: break-word;
