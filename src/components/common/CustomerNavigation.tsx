@@ -56,9 +56,8 @@ export default function CustomerNavigation() {
           return (
             <Pressable
               key={item.label}
-              style={styles.item}
+              style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
               onPress={() => router.replace(item.path as never)}
-              android_ripple={{ color: colors.ripple.primary }}
               accessibilityRole="button"
               accessibilityLabel={
                 item.badge && distinctCount > 0 ? `${item.label}, ${distinctCount} items in cart` : item.label
@@ -101,6 +100,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxs,
     overflow: "hidden",
   },
+  itemPressed: { opacity: 0.72 },
   iconBadgeWrap: {
     width: 36,
     height: 32,
