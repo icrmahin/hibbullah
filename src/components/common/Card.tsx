@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
+import { StyleSheet, View, type ViewProps } from "react-native";
+import AnimatedPressable from "./AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius } from "../../constants/sizes";
 import { spacing } from "../../constants/spacing";
@@ -8,11 +9,6 @@ type CardProps = ViewProps & {
   pressed?: boolean;
 };
 
-/**
- * One flat, borderless surface: the page-to-card lightness step provides separation.
- * A pressable card uses the same surface as its interactive container, so it
- * never draws a second edge around a bordered child.
- */
 export default function Card({
   onPress,
   pressed = false,
@@ -21,27 +17,25 @@ export default function Card({
   ...props
 }: CardProps) {
   const colors = useThemeColors();
-
   const cardStyle = [
     styles.card,
-    {
-      backgroundColor: colors.backgroundAlt,
-    },
+    { backgroundColor: colors.backgroundAlt },
     pressed && styles.pressed,
     style,
   ];
 
   if (onPress) {
     return (
-      <Pressable
+      <AnimatedPressable
         {...props}
         onPress={onPress}
+        compression="subtle"
         accessibilityRole="button"
         android_ripple={{ color: colors.ripple.primary, borderless: false }}
         style={[cardStyle, styles.pressable]}
       >
         {children}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
 
@@ -61,6 +55,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   pressed: {
-    opacity: 0.92,
+    opacity: 0.94,
   },
 });
