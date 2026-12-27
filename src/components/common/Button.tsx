@@ -1,16 +1,10 @@
-import { StyleSheet, Text, type PressableProps, type ViewStyle } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, type PressableProps, type ViewStyle } from "react-native";
 import AnimatedPressable from "./AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { spacing } from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import { radius, layout, opacity as opacityToken } from "../../constants/sizes";
 
-/**
- * The pressable *is* the button.
- *
- * The native ripple is paired with a restrained Reanimated compression response.
- * The responder and paint remain on one clipped surface.
- */
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "link";
 
 type ButtonProps = PressableProps & {
@@ -34,17 +28,13 @@ export default function Button({
 }: ButtonProps) {
   const colors = useThemeColors();
   const isDisabled = disabled || loading;
-
-  // `fg` on a filled variant is `textInverse`, not `white`: dark mode's `primary` fill
-  // inverts in lightness, so the label must go through the token, not a literal.
   const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string; ripple: string }> = {
     primary: { bg: colors.primary, fg: colors.textInverse, ripple: colors.ripple.primary },
-    secondary: { bg: colors.backgroundAlt, fg: colors.accent, border: colors.border, ripple: colors.ripple.primary },
+    secondary: { bg: colors.backgroundAlt, fg: colors.text, border: colors.border, ripple: colors.ripple.primary },
     danger: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerBorder, ripple: colors.ripple.danger },
     ghost: { bg: colors.primarySoft, fg: colors.accent, ripple: colors.ripple.primary },
     link: { bg: "transparent", fg: colors.accent, ripple: colors.ripple.primary },
   };
-
   const p = palette[variant];
 
   return (
@@ -65,28 +55,22 @@ export default function Button({
         style,
       ]}
     >
-      {icon}
-      {loading ? (
-        <Text style={[styles.label, { color: p.fg }]}>Please wait...</Text>
-      ) : (
-        <Text style={[styles.label, { color: p.fg }]}>{title}</Text>
-      )}
+      {loading ? <ActivityIndicator size="small" color={p.fg} /> : icon}
+      <Text style={[styles.label, { color: p.fg }]}>{title}</Text>
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: layout.controlHeight,
+    minHeight: layout.buttonHeight,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     gap: spacing.sm,
-    // Clips the Android ripple to the rectangle. Without it the ripple is bounded by
-    // the rectangle of the view rather than by its rounded outline.
     overflow: "hidden",
   },
   fullWidth: { width: "100%" },
