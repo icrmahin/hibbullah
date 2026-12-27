@@ -12,6 +12,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useThemeColors } from "../../providers/ThemeProvider";
+import { compression as compressionValues, springConfigs } from "../../lib/motion";
 
 type Compression = "subtle" | "standard" | "deep";
 
@@ -26,12 +27,6 @@ type AnimatedPressableProps = Omit<
 };
 
 const ReanimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-const SCALE: Record<Compression, number> = {
-  subtle: 0.985,
-  standard: 0.97,
-  deep: 0.95,
-};
 
 /** Native ripple plus a restrained Reanimated press response. */
 export default function AnimatedPressable({
@@ -66,11 +61,7 @@ export default function AnimatedPressable({
   const handlePressOut: NonNullable<PressableProps["onPressOut"]> = (event) => {
     scale.value = reduceMotion
       ? 1
-      : withSpring(1, {
-          damping: 20,
-          stiffness: 300,
-          mass: 0.8,
-        });
+      : withSpring(1, springConfigs.press);
     onPressOut?.(event);
   };
 
