@@ -81,9 +81,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setThemeMode = useCallback((mode: ThemeMode) => {
     // Keep the control responsive; theme-wide repaint is scheduled as a transition.
     startTransition(() => setThemeModeState(mode));
-    // One durable write only. The legacy key remains the signed-out fallback.
-    const key = userId ? userThemeKey(userId) : LEGACY_THEME_KEY;
-    AsyncStorage.setItem(key, mode).catch(() => {});
+    // Persist the account preference and keep the legacy device fallback in sync.
+    if (userId) {
+      AsyncStorage.setItem(userThemeKey(userId), mode).catch(() => {});
+    }
+    AsyncStorage.setItem(LEGACY_THEME_KEY, mode).catch(() => {});
   }, [userId]);
 
   const resolved = resolveTheme(themeMode, systemScheme);
