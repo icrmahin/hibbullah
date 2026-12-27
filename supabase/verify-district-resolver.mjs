@@ -3,16 +3,9 @@
  * Test the district resolver against the real modules, because it decides what a customer
  * is charged.
  *
- * The address form is a plain text field rather than a 64-item picker, so the app now
- * accepts whatever a customer types and resolves it here. That is a real loosening: the
- * delivery-fee rule is a single equality test against one district name, and anything it
- * does not recognise used to be billed the full ৳150. Delivery is now a flat ৳80
- * while serving Dhaka only, so the thing worth proving is that the resolver still
- * resolves every district faithfully and never changes what anyone is charged.
- *
- * The failure that matters is a typo in a Dhaka address resolving to ৳80, or an
- * unrecognised district silently costing the reduced rate. Both are asserted below as
- * mechanical properties over all 64 districts, not as a handful of examples.
+ * District names are still resolved and validated for address quality, but delivery is
+ * now free. The resolver must continue to round-trip every supported district without
+ * affecting checkout pricing: every known or unknown district must return a zero fee.
  *
  * The real `districts.ts`, `config.ts` and `deliveryFee.ts` are loaded, not reimplemented.
  * A copy of the fee rule in a test is a second source of truth, and this project already
@@ -27,13 +20,17 @@ const check = (label, actual, expected) => {
 }
 
 try {
-  const { DISTRICTS, INSIDE_DHAKA_DISTRICT, resolveDistrict, isInsideDhaka } =
+  const { DISTRICTS, resolveDistrict } =
     await loadTsModule('src/constants/districts.ts')
   const { config } = await loadTsModule('src/constants/config.ts')
   const { deliveryFeeForDistrict } = await loadTsModule('src/utils/deliveryFee.ts')
 
-  const REDUCED = config.deliveryFees.insideDhaka
-  const FULL = config.deliveryFees.outsideDhaka
+  const FREE = 0
+  check('both configured delivery rates are zero', [
+    config.deliveryFees.insideDhaka,
+    config.deliveryFees.outsideDhaka,
+    config.deliveryFee,
+  ], [0, 0, 0])
 
   // ── the list itself is still intact ──────────────────────────────────────────────
   check('the district list still holds 64 entries', DISTRICTS.length, 64)
@@ -94,54 +91,22 @@ try {
     resolveDistrict(undefined)?.name,
   ], Array(8).fill(undefined))
 
-  // ── the money invariant, part 1: the resolver never changes a district's fee ─────
-  // A district that is not Dhaka must cost the full rate after resolution, and Dhaka
-  // must still get the reduced one. Any drift here is a pricing bug.
-  const mispriced = DISTRICTS.filter((d) => {
-    const fee = deliveryFeeForDistrict(resolveDistrict(d.name)?.name)
-    return fee !== (isInsideDhaka(d.name) ? REDUCED : FULL)
-  })
-  check('resolving a district never changes its fee', mispriced.map((d) => d.name), [])
+  // ── delivery pricing is independent of the resolved district ────────────────
+  const chargedDistricts = DISTRICTS.filter((d) =>
+    deliveryFeeForDistrict(resolveDistrict(d.name)?.name) !== FREE
+  )
+  check('every known district has free delivery', chargedDistricts.map((d) => d.name), [])
 
-  // ── the money invariant, part 2: delivery is flat while Dhaka-only ──────────
-  // One rate for every district. The resolver still must not change a district's
-  // fee (part 1), but there is no longer a reduced tier for exactly one district
-  // to earn.
-  const flatMismatch = DISTRICTS.filter((d) => deliveryFeeForDistrict(d.name) !== REDUCED)
-  check('every district costs the flat rate', flatMismatch.map((d) => d.name), [])
-
-  // ── the money invariant, part 3: no typo can undercharge ────────────────────────
-  // Every district name is corrupted three ways — a dropped character, a doubled one,
-  // and a transposed pair. If any of those resolves to a different district than the
-  // one typed, the lookup is guessing. Corruptions of
-  // "Dhaka" itself are excluded from the expectation, since landing on Dhaka from a
-  // near-miss of Dhaka is not the undercharge being guarded against.
-  const corrupt = (name) => [
-    name.slice(0, -1),
-    name + name.slice(-1),
-    name.length > 2 ? name[1] + name[0] + name.slice(2) : name + name[0],
-  ]
-
-  const undercharges = []
-  for (const d of DISTRICTS) {
-    for (const variant of corrupt(d.name)) {
-      const hit = resolveDistrict(variant)
-      if (hit && hit.name === INSIDE_DHAKA_DISTRICT && d.name !== INSIDE_DHAKA_DISTRICT) {
-        undercharges.push(`${variant} -> ${hit.name}`)
-      }
-    }
-  }
-  check('a corrupted district name never resolves to Dhaka', undercharges, [])
-
-  // ── and unrecognised text always costs the full rate ────────────────────────────
-  const wrongFeeForJunk = [
+  const chargedUnknown = [
     'Atlantis',
     'Dhakka',
     '   ',
     'dhaka, chattogram',
     '999',
-  ].filter((junk) => deliveryFeeForDistrict(resolveDistrict(junk)?.name) !== FULL)
-  check('an unrecognised district always costs the full rate', wrongFeeForJunk, [])
+    null,
+    undefined,
+  ].filter((junk) => deliveryFeeForDistrict(resolveDistrict(junk)?.name) !== FREE)
+  check('unknown or missing districts also have free delivery', chargedUnknown, [])
 } finally {
   cleanup()
 }
