@@ -89,7 +89,7 @@ export default function RootLayout() {
             {/* Inside AppProviders so the fallback can read the theme, and around the
                 Stack so a throw in any screen shows this instead of ending the process. */}
             <AppErrorBoundary>
-              <Stack screenOptions={{ headerShown: false }} />
+              <Stack screenOptions={{ headerShown: false, animation: "fade_from_bottom" }} />
             </AppErrorBoundary>
           </ThemedRootView>
         </SplashGate>
