@@ -431,12 +431,12 @@ const feeUtilTs = readFileSync('src/utils/deliveryFee.ts', 'utf8')
 
 /** Read the active constant function after all migrations have been composed. */
 const sqlNumberIn = (name) =>
-  Number((feeBodies.get(`public.${name}`) ?? '').match(/select\\s+([\\d.]+)/i)?.[1])
+  Number((feeBodies.get(`public.${name}`) ?? '').match(/select\s+([\d.]+)/i)?.[1])
 const sqlInside = sqlNumberIn('inside_dhaka_delivery_fee')
 const sqlOutside = sqlNumberIn('outside_dhaka_delivery_fee')
-const sqlZone = feeSql.match(/function\\s+public\\.inside_dhaka_district\\s*\\(\\s*\\)[^$]*\\$\\$?\\w*\\$?\\s*select\\s*'([^']+)'/i)?.[1]
-const tsInside = Number(configTs.match(/insideDhaka\\s*:\\s*([\\d.]+)/)?.[1])
-const tsOutside = Number(configTs.match(/outsideDhaka\\s*:\\s*([\\d.]+)/)?.[1])
+const sqlZone = feeSql.match(/function\s+public\.inside_dhaka_district\s*\(\s*\)[^$]*\$\$?\w*\$?\s*select\s*'([^']+)'/i)?.[1]
+const tsInside = Number(configTs.match(/insideDhaka\s*:\s*([\d.]+)/)?.[1])
+const tsOutside = Number(configTs.match(/outsideDhaka\s*:\s*([\d.]+)/)?.[1])
 const tsZone = districtsTs.match(/INSIDE_DHAKA_DISTRICT\s*=\s*"([^"]+)"/)?.[1]
 
 report(
