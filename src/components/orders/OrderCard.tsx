@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import AnimatedPressable from "../common/AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius } from "../../constants/sizes";
 import spacing from "../../constants/spacing";
@@ -64,7 +65,7 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
           <Icon name="chevron-right" size={16} color={colors.textMuted} />
         </View>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
