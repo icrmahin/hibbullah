@@ -4,18 +4,18 @@
     "slug": "hibbullah",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo/hibbullah-main.png",
+    "icon": "./assets/images/logo/hibbullah-main-fullbleed.png",
     "scheme": "hibbullah",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/logo/hibbullah-main.png",
+      "icon": "./assets/images/logo/hibbullah-main-fullbleed.png",
       "bundleIdentifier": "com.hibbullah.app"
     },
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "com.hibbullah.app",
       "versionCode": 8,
-      "icon": "./assets/images/logo/hibbullah-main.png"
+      "icon": "./assets/images/logo/hibbullah-main-fullbleed.png"
     },
     "web": {
       "output": "static",
