@@ -142,7 +142,7 @@ export default function CustomerHomeScreen() {
           ) : (
             <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(100)} layout={LinearTransition.duration(180)} style={styles.splitSearch}>
               <View style={styles.searchFields}>
-                <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" onSubmit={submitSearch} /></View>
+                <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" onSubmit={submitSearch} autoFocus /></View>
                 <View style={styles.searchField}><SearchBar value={brandQuery} onChangeText={setBrandQuery} placeholder="Brand name" onSubmit={submitSearch} /></View>
               </View>
               <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} style={[styles.catalogButton, { backgroundColor: colors.primarySoft, borderColor: colors.borderLight }]} accessibilityRole="button" accessibilityLabel="Open all medicines">
