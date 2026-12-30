@@ -1,6 +1,7 @@
 import { hasValidDiscount } from "../../../utils/currency";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { goToProduct } from "@/utils/navigation";
 import { useThemeColors } from "../../../providers/ThemeProvider";
@@ -15,14 +16,14 @@ import ProductGridSkeleton from "../../../components/common/ProductGridSkeleton"
 import ErrorState from "../../../components/common/ErrorState";
 import EmptyState from "../../../components/common/EmptyState";
 import ProductCard from "../../../components/products/ProductCard";
-import CategoryCard from "../../../components/products/CategoryCard";
+import CompanyCard from "../../../components/products/CompanyCard";
 import AdvertisementCarousel from "../../../components/advertisements/AdvertisementCarousel";
 import spacing from "../../../constants/spacing";
 import { radius } from "../../../constants/sizes";
 import { fontFamily, fontSize, lineHeight } from "../../../constants/typography";
 import type { Product } from "../../../types/product";
 import { useNotifications } from "../../../hooks/useNotifications";
-import { useProducts, useCategories } from "../../../hooks/useProducts";
+import { useProducts, useCompanies } from "../../../hooks/useProducts";
 import { useResponsive } from "../../../hooks/useResponsive";
 import { useBottomInset } from "../../../hooks/useBottomInset";
 
@@ -37,9 +38,12 @@ export default function CustomerHomeScreen() {
   const { unreadCount } = useNotifications();
 
   const [activeTab, setActiveTab] = useState<DiscoveryTab>("all");
+  const [searchExpanded, setSearchExpanded] = useState(false);
+  const [companyQuery, setCompanyQuery] = useState("");
+  const [brandQuery, setBrandQuery] = useState("");
 
   const { data: products, loading, error, reload } = useProducts({ limit: 20 });
-  const { data: categories } = useCategories();
+  const { data: companies } = useCompanies();
 
   /**
    * What feeds each tab, and what each one is allowed to claim.
@@ -95,9 +99,8 @@ export default function CustomerHomeScreen() {
   // The search bar is an entry point, not an input: `onPress` on SearchBar renders a
   // Pressable rather than a TextInput, so the bar navigates to the search screen instead
   // of hosting a second, partial search implementation on top of the real one.
-  const openSearchScreen = () => {
-    router.push({ pathname: "/(customer)/search" });
-  };
+  const openSearchScreen = () => setSearchExpanded(true);
+  const submitSearch = () => router.push({ pathname: "/(customer)/search", params: { company: companyQuery.trim(), brand: brandQuery.trim() } });
 
   const selectTab = (tab: DiscoveryTab) => setActiveTab(tab);
 
@@ -131,12 +134,23 @@ export default function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <SearchBar
-          value=""
-          onChangeText={() => {}}
-          onPress={openSearchScreen}
-          placeholder="Search medicines, brands and health essentials"
-        />
+        <Animated.View layout={LinearTransition.duration(180)} style={styles.searchArea}>
+          {!searchExpanded ? (
+            <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)}>
+              <SearchBar value="" onChangeText={() => {}} onPress={openSearchScreen} placeholder="Search medicines and companies" />
+            </Animated.View>
+          ) : (
+            <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(100)} layout={LinearTransition.duration(180)} style={styles.splitSearch}>
+              <View style={styles.searchFields}>
+                <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" onSubmit={submitSearch} /></View>
+                <View style={styles.searchField}><SearchBar value={brandQuery} onChangeText={setBrandQuery} placeholder="Brand name" onSubmit={submitSearch} /></View>
+              </View>
+              <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} style={[styles.catalogButton, { backgroundColor: colors.primarySoft, borderColor: colors.borderLight }]} accessibilityRole="button" accessibilityLabel="Open all medicines">
+                <Icon name="grid-view" size={20} color={colors.accent} />
+              </Pressable>
+            </Animated.View>
+          )}
+        </Animated.View>
 
         {/*
           Header -> search -> banners -> categories -> medicines. The banner comes from
@@ -158,21 +172,10 @@ export default function CustomerHomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoryRail}
         >
-          {categories.length > 0 ? (
-            categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                onPress={() =>
-                  router.push({
-                    pathname: "/(customer)/products/category/[categoryId]",
-                    params: { categoryId: category.id },
-                  })
-                }
-              />
-            ))
+          {companies.length > 0 ? (
+            companies.map((company) => <CompanyCard key={company} name={company} onPress={() => router.push({ pathname: "/(customer)/search", params: { company } })} />)
           ) : (
-            <Text style={[styles.noResults, { color: colors.textMuted }]}>No categories yet</Text>
+            <Text style={[styles.noResults, { color: colors.textMuted }]}>No companies yet</Text>
           )}
         </ScrollView>
 
@@ -247,11 +250,12 @@ export default function CustomerHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    gap: spacing.xl,
-  },
+  content: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.md },
+  searchArea: { width: "100%" },
+  splitSearch: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchFields: { flex: 1, flexDirection: "row", gap: spacing.xs },
+  searchField: { flex: 1, minWidth: 0 },
+  catalogButton: { width: 42, height: 42, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   headerActionWrap: {
     width: 36,
     height: 36,
