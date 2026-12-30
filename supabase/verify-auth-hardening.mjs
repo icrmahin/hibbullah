@@ -1,6 +1,4 @@
 import { readFileSync } from 'node:fs'
-import assert from 'node:assert/strict'
-
 const auth = readFileSync('src/providers/AuthProvider.tsx', 'utf8')
 const migration = readFileSync('supabase/migrations/20261230010000_require_verified_admin_email.sql', 'utf8')
 const config = readFileSync('supabase/config.toml', 'utf8')
