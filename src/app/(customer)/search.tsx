@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect -- seeding the input from a route param requires setState inside an effect */
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
@@ -52,38 +52,39 @@ export default function CustomerSearchScreen() {
   const bottomInset = useBottomInset();
   // Seeded from the home screen's "See all N results", so arriving here with a
   // query already shows those results instead of an empty screen.
-  const params = useLocalSearchParams<{ query?: string }>();
-  const [query, setQuery] = useState(params.query ?? "");
+  const params = useLocalSearchParams<{ query?: string; company?: string; brand?: string }>();
+  const [companyQuery, setCompanyQuery] = useState(params.company ?? params.query ?? "");
+  const [brandQuery, setBrandQuery] = useState(params.brand ?? "");
   // Two product cards per row on a phone, growing from there — the same grid the catalog
   // and the home page use, so a search result sits where the product it points at sits.
   const { columns } = useResponsive();
 
   useEffect(() => {
-    const seeded = params.query;
-    if (typeof seeded === "string" && seeded) setQuery(seeded);
-  }, [params.query]);
+    if (typeof params.company === "string") setCompanyQuery(params.company);
+    else if (typeof params.query === "string") setCompanyQuery(params.query);
+    if (typeof params.brand === "string") setBrandQuery(params.brand);
+  }, [params.company, params.brand, params.query]);
 
-  // useProducts rather than useProductSearch: the same hook backs every other
-  // list in the app, so search pages the same way and the debounce, abort and
-  // ranking are identical to the rest of the catalog.
-  const {
-    data: results,
-    loading,
-    loadingMore,
-    error,
-    total,
-    hasMore,
-    reload,
-    loadMore,
-  } = useProducts({ query });
-
-  const searching = isSearchableTerm(query);
-  const trimmed = query.trim();
-
+  const companySearch = useProducts({ query: companyQuery });
+  const brandSearch = useProducts({ query: brandQuery });
+  const results = useMemo(() => {
+    const unique = new Map<string, Product>();
+    for (const product of [...companySearch.data, ...brandSearch.data]) unique.set(product.id, product);
+    return Array.from(unique.values());
+  }, [companySearch.data, brandSearch.data]);
+  const loading = companySearch.loading || brandSearch.loading;
+  const loadingMore = companySearch.loadingMore || brandSearch.loadingMore;
+  const error = companySearch.error || brandSearch.error;
+  const hasMore = companySearch.hasMore || brandSearch.hasMore;
+  const total = results.length;
+  const reload = () => { companySearch.reload(); brandSearch.reload(); };
+  const loadMore = () => { if (companySearch.hasMore) companySearch.loadMore(); if (brandSearch.hasMore) brandSearch.loadMore(); };
+  const searching = isSearchableTerm(companyQuery) || isSearchableTerm(brandQuery);
+  const trimmed = [companyQuery.trim(), brandQuery.trim()].filter(Boolean).join(" · ");
   const resultText = useMemo(() => {
     if (!searching) return "";
     if (loading) return "Searching…";
-    if (total > 0) return `${total} ${total === 1 ? "match" : "matches"} for "${trimmed}"`;
+    if (total > 0) return `${total} ${total === 1 ? "match" : "matches"} found`;
     return `No matches for "${trimmed}"`;
   }, [searching, loading, total, trimmed]);
 
@@ -110,12 +111,13 @@ export default function CustomerSearchScreen() {
         onEndReachedThreshold={0.4}
         ListHeaderComponent={
           <View style={styles.header}>
-            <SearchBar
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search by medicine, brand or generic"
-              autoFocus
-            />
+            <View style={styles.searchFields}>
+              <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" autoFocus /></View>
+              <View style={styles.searchField}><SearchBar value={brandQuery} onChangeText={setBrandQuery} placeholder="Brand name" /></View>
+              <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} style={[styles.catalogButton, { backgroundColor: colors.primarySoft, borderColor: colors.borderLight }]} accessibilityRole="button" accessibilityLabel="Open all medicines">
+                <Text style={[styles.catalogIcon, { color: colors.accent }]}>▦</Text>
+              </Pressable>
+            </View>
             {resultText ? (
               <Text style={[styles.resultText, { color: colors.textMuted }]}>{resultText}</Text>
             ) : null}
@@ -128,7 +130,7 @@ export default function CustomerSearchScreen() {
                   {SUGGESTIONS.map((term) => (
                     <Pressable
                       key={term}
-                      onPress={() => setQuery(term)}
+                      onPress={() => setBrandQuery(term)}
                       android_ripple={{ color: colors.ripple.primary, borderless: false }}
                       style={[
                         styles.suggestion,
@@ -169,9 +171,9 @@ export default function CustomerSearchScreen() {
           ) : searching ? (
             <EmptyState
               title="No matches"
-              message={`Nothing matches "${trimmed}". Search by medicine name, brand, or generic name — and check the spelling.`}
+              message={`Nothing matches "${trimmed}". Check the spelling or try another company or brand.`}
               actionLabel="Clear search"
-              onAction={() => setQuery("")}
+              onAction={() => { setCompanyQuery(""); setBrandQuery(""); }}
             />
           ) : null
         }
@@ -187,6 +189,10 @@ const styles = StyleSheet.create({
   // result sits exactly where the product it points at sits.
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   header: { gap: spacing.md, paddingBottom: spacing.md, paddingHorizontal: spacing.xs },
+  searchFields: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchField: { flex: 1, minWidth: 0 },
+  catalogButton: { width: 42, height: 42, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  catalogIcon: { fontSize: 23, fontWeight: "600" },
   resultText: {
     fontFamily: fontFamily.pjsMedium,
     fontSize: fontSize.caption,
