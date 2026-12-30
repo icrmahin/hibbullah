@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, TextInput, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import AnimatedPressable from "../common/AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius, opacity as opacityToken } from "../../constants/sizes";
@@ -14,7 +14,8 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 99 }:
 }) {
   const colors = useThemeColors();
   const [draft, setDraft] = useState(String(value));
-  const safeMax = Math.max(min, max);
+  const [showStockWarning, setShowStockWarning] = useState(false);
+  const safeMax = Math.max(0, max);
   const atMin = value <= min;
   const atMax = value >= safeMax;
 
@@ -22,12 +23,9 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 99 }:
 
   const commit = () => {
     const parsed = Number(draft);
-    if (!Number.isInteger(parsed) || parsed < min) { setDraft(String(value)); return; }
-    if (parsed > safeMax) {
-      Alert.alert("Stock limit reached", `Only ${safeMax} unit(s) are currently available.`, [{ text: "OK" }]);
-      setDraft(String(value));
-      return;
-    }
+    if (!Number.isInteger(parsed)) { setDraft(String(value)); return; }
+    if (parsed > safeMax) { setShowStockWarning(true); setDraft(String(value)); return; }
+    if (parsed < min) { setDraft(String(value)); return; }
     if (parsed !== value) onChange(parsed);
     setDraft(String(parsed));
   };
@@ -52,7 +50,16 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 99 }:
       />
       <AnimatedPressable compression="subtle" onPress={() => onChange(Math.min(safeMax, value + 1))} disabled={atMax} hitSlop={8} accessibilityRole="button" accessibilityLabel="Increase quantity" style={[styles.control, atMax && { opacity: opacityToken.disabled }]}>
         <Icon name="add" size={16} color={atMax ? colors.textMuted : colors.accent} />
-      </AnimatedPressable>
+      </AnimatedPressable>      <Modal visible={showStockWarning} transparent animationType="fade" onRequestClose={() => setShowStockWarning(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.warningCard, { backgroundColor: colors.backgroundAlt, borderColor: colors.danger }]}>
+            <Text style={[styles.warningTitle, { color: colors.danger }]}>Stock limit reached</Text>
+            <Text style={[styles.warningMessage, { color: colors.text }]}>Only {safeMax} unit(s) are currently available. Reduce the quantity to continue.</Text>
+            <Pressable onPress={() => setShowStockWarning(false)} style={[styles.warningButton, { backgroundColor: colors.danger }]}><Text style={styles.warningButtonText}>Got it</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -60,5 +67,11 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 99 }:
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: spacing.xs, minHeight: 32 },
   control: { width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, overflow: "hidden" },
-  value: { minWidth: 34, height: 30, paddingHorizontal: 2, textAlign: "center", textAlignVertical: "center", fontFamily: "inherit", fontSize: 14, fontWeight: "600" },
+  value: { minWidth: 34, height: 30, paddingHorizontal: 2, textAlign: "center", textAlignVertical: "center", fontFamily: fontFamily.pjsSemiBold, fontSize: fontSize.footnote, lineHeight: fontSize.footnote * lineHeight.normal },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(10, 15, 25, 0.42)", alignItems: "center", justifyContent: "center", padding: spacing.xl },
+  warningCard: { width: "100%", maxWidth: 340, borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
+  warningTitle: { fontFamily: fontFamily.pjsBold, fontSize: fontSize.subhead },
+  warningMessage: { fontFamily: fontFamily.pjsRegular, fontSize: fontSize.bodySmall, lineHeight: fontSize.bodySmall * lineHeight.normal },
+  warningButton: { alignSelf: "flex-end", borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, marginTop: spacing.xs },
+  warningButtonText: { color: "#FFFFFF", fontFamily: fontFamily.pjsSemiBold, fontSize: fontSize.footnote },
 });
