@@ -153,16 +153,16 @@ export default function CustomerHomeScreen() {
         </Animated.View>
 
         {/*
-          Header -> search -> banners -> categories -> medicines. The banner comes from
+          Header -> search -> banners -> companies -> medicines. The banner comes from
           `advertisements` (an admin writes it) and renders nothing when none is live;
-          categories sit in the open instead of behind a "Filter" chip that most people
+          companies sit in the open instead of behind a "Filter" chip that most people
           never opened.
         */}
         <AdvertisementCarousel />
 
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Categories</Text>
-          <Pressable onPress={() => router.push("/(customer)/products/categories")} hitSlop={8}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Companies</Text>
+          <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} hitSlop={8}>
             <Text style={[styles.viewAll, { color: colors.accent }]}>View all</Text>
           </Pressable>
         </View>
