@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
    * gets the depth for free and hands back 8px.
    */
   imageWrap: {
-    aspectRatio: 1,
+    aspectRatio: 1.12,
     alignItems: "center",
     justifyContent: "center",
   },
