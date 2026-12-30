@@ -115,13 +115,14 @@ as $fn$
 declare
   v_allowed_role text := 'customer';
   v_confirmed_at timestamptz;
+  v_auth_email text;
 begin
   select lower(u.email), u.email_confirmed_at
-    into new.email, v_confirmed_at
+    into v_auth_email, v_confirmed_at
     from auth.users u
    where u.id = new.id;
 
-  if v_confirmed_at is not null and public.is_admin_email(new.email) then
+  if v_confirmed_at is not null and public.is_admin_email(v_auth_email) then
     v_allowed_role := 'admin';
   end if;
 
