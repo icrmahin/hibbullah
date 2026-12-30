@@ -17,6 +17,7 @@ import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import { radius } from "../../constants/sizes";
 import { useResponsive } from "../../hooks/useResponsive";
 import { useProductSearch } from "../../hooks/useProducts";
+import type { Product } from "../../types/product";
 import { useBottomInset } from "../../hooks/useBottomInset";
 import { isSearchableTerm } from "../../services/searchQuery";
 
@@ -147,15 +148,12 @@ export default function CustomerSearchScreen() {
           </View>
         }
 
-        // The error lives here rather than in `ListHeaderComponent`: the state
-        // components carry `flex: 1`, which collapses to nothing above a list and
-        // leaves the failure invisible. As the empty component it is the whole
-        // content area, the same place loading and "no matches" render.
+        {/* Error and empty states render inside the list body. */}
         ListEmptyComponent={
           loading ? (
             <LoadingState label="Searching" />
           ) : error ? (
-            <ErrorState message={error} onRetry={() => { setCompanyQuery(""); setBrandQuery(""); }} />
+            <ErrorState message={error} />
           ) : searching ? (
             <EmptyState
               title="No matches"
