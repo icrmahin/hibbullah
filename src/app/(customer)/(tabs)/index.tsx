@@ -287,10 +287,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.footnote,
     lineHeight: fontSize.footnote * lineHeight.normal,
   },
-  categoryRail: {
-    gap: spacing.sm,
-    paddingRight: spacing.lg,
-  },
+  categoryRail: { gap: spacing.xs, paddingRight: spacing.md },
   discoveryControls: {
     gap: spacing.sm,
     paddingVertical: spacing.xxs,
