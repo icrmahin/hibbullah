@@ -147,12 +147,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Phone source of truth is profiles.phone (not auth) — auth only for gmail, phone required for placing order
       const profile = await fetchProfile(session.user.id)
       const profileRole = profile?.role ?? null
-      // DB truth via RPC (when available) otherwise fallback to email allowlist
+      // Server-authoritative and fail-closed: never grant admin from client-side email checks.
       const rpcAdmin = await checkIsAdminRpc()
-      const emailAdmin = isEmailAllowlisted(email)
-
-      // If RPC available, trust it; else use email allowlist (same as DB). Profiles role is NOT trusted for admin.
-      const hardenedIsAdmin = rpcAdmin !== null ? rpcAdmin : emailAdmin
+      const hardenedIsAdmin = rpcAdmin === true
       // Keep role for display but ensure isAdmin follows hardened truth
       const displayRole: 'customer' | 'admin' = hardenedIsAdmin ? 'admin' : 'customer'
       // Log mismatch for observability (customer with profiles.role admin should not be admin)
