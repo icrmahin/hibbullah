@@ -30,11 +30,14 @@ Notes:
 
 ## Phase 3 — Customer application
 
-- [x] Refresh home category discovery with compact category tiles.
+- [x] Replace the home category rail with compact company discovery cards.
+- [x] Add animated company-name and brand-name search fields with a direct all-medicines shortcut.
 - [x] Apply shared product-list, search, and filter components.
 - [x] Improve product cards with generic medicine names.
 - [x] Improve product detail hierarchy with generic name, manufacturer, and description.
 - [x] Apply the shared visual system to cart and checkout.
+- [x] Add direct numeric quantity entry and a red stock-limit warning.
+- [x] Enforce live stock limits in cart add/update service calls.
 - [x] Apply the shared visual system to order history and tracking.
 - [x] Apply the shared visual system and logo treatment to account/profile screens.
 
@@ -62,6 +65,7 @@ Notes:
 - [x] Retain native modal fade transitions.
 - [x] Add a low-cost product skeleton using one shared UI-thread opacity animation.
 - [x] Add reduced-motion-aware transitions for loading, empty, and error states.
+- [x] Animate the home search expansion with a short Reanimated layout transition.
 - [x] Respect reduced-motion preferences in animated press feedback and carousel autoplay.
 
 ## Phase 6 — Performance optimization
@@ -71,6 +75,8 @@ Notes:
 - [x] Keep press and skeleton animations on the Reanimated UI thread.
 - [x] Keep the Android arm64-only build configuration.
 - [x] Enable Android release resource shrinking through the Expo config plugin.
+- [x] Tighten shared spacing and control dimensions across customer and admin surfaces.
+- [x] Convert invoice, customer statement, and financial report templates to monochrome, low-ink layouts.
 - [ ] Audit/remove unused dependencies and assets.
 - [ ] Measure memory and frame performance on low-end Android hardware.
 
@@ -92,4 +98,4 @@ All items below remain pending until the final validation pass:
 
 - Contrast calculation: 27/27 pairs pass in light mode and 27/27 in dark mode.
 - Repository typecheck, lint, automated tests, Gradle build, and physical-device tests have not been run in this environment.
-- No production Supabase schema or business logic was changed as part of this visual implementation.
+- No production Supabase schema or migration was changed in this pass. Client-side cart operations now reject quantities above the latest product stock value.
