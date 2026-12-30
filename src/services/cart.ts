@@ -98,25 +98,36 @@ export async function fetchCart(userId: string): Promise<{ items: CartItemWithPr
 }
 
 export async function addToCart(userId: string, productId: string, quantity = 1): Promise<void> {
-  // Check if item already exists
-  const { data: existing } = await supabase
-    .from('cart_items')
-    .select('id, quantity')
-    .eq('user_id', userId)
-    .eq('product_id', productId)
-    .single()
+  const { data: product, error: productError } = await supabase
+    .from("products")
+    .select("stock, is_active, is_deleted")
+    .eq("id", productId)
+    .single();
+  if (productError || !product || !product.is_active || product.is_deleted) throw new Error("This medicine is no longer available.");
+
+  const { data: existing, error: existingError } = await supabase
+    .from("cart_items")
+    .select("id, quantity")
+    .eq("user_id", userId)
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (existingError) throw existingError;
+
+  const nextQuantity = Number(existing?.quantity ?? 0) + quantity;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Enter a valid quantity.");
+  if (nextQuantity > Number(product.stock ?? 0)) {
+    throw new Error(`Only ${Number(product.stock ?? 0)} unit(s) are currently available.`);
+  }
 
   if (existing) {
-    const { error } = await supabase
-      .from('cart_items')
-      .update({ quantity: existing.quantity + quantity, updated_at: new Date().toISOString() })
-      .eq('id', existing.id)
-    if (error) throw error
+    const { error } = await supabase.from("cart_items")
+      .update({ quantity: nextQuantity, updated_at: new Date().toISOString() })
+      .eq("id", existing.id);
+    if (error) throw error;
   } else {
-    const { error } = await supabase
-      .from('cart_items')
-      .insert({ user_id: userId, product_id: productId, quantity })
-    if (error) throw error
+    const { error } = await supabase.from("cart_items")
+      .insert({ user_id: userId, product_id: productId, quantity });
+    if (error) throw error;
   }
 }
 
