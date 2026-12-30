@@ -16,7 +16,7 @@ import spacing from "../../constants/spacing";
 import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import { radius } from "../../constants/sizes";
 import { useResponsive } from "../../hooks/useResponsive";
-import { useProducts } from "../../hooks/useProducts";
+import { useProductSearch } from "../../hooks/useProducts";
 import { useBottomInset } from "../../hooks/useBottomInset";
 import { isSearchableTerm } from "../../services/searchQuery";
 
@@ -65,20 +65,16 @@ export default function CustomerSearchScreen() {
     if (typeof params.brand === "string") setBrandQuery(params.brand);
   }, [params.company, params.brand, params.query]);
 
-  const companySearch = useProducts({ query: companyQuery });
-  const brandSearch = useProducts({ query: brandQuery });
+  const companySearch = useProductSearch(companyQuery);
+  const brandSearch = useProductSearch(brandQuery);
   const results = useMemo(() => {
     const unique = new Map<string, Product>();
     for (const product of [...companySearch.data, ...brandSearch.data]) unique.set(product.id, product);
     return Array.from(unique.values());
   }, [companySearch.data, brandSearch.data]);
   const loading = companySearch.loading || brandSearch.loading;
-  const loadingMore = companySearch.loadingMore || brandSearch.loadingMore;
   const error = companySearch.error || brandSearch.error;
-  const hasMore = companySearch.hasMore || brandSearch.hasMore;
   const total = results.length;
-  const reload = () => { companySearch.reload(); brandSearch.reload(); };
-  const loadMore = () => { if (companySearch.hasMore) companySearch.loadMore(); if (brandSearch.hasMore) brandSearch.loadMore(); };
   const searching = isSearchableTerm(companyQuery) || isSearchableTerm(brandQuery);
   const trimmed = [companyQuery.trim(), brandQuery.trim()].filter(Boolean).join(" · ");
   const resultText = useMemo(() => {
@@ -107,12 +103,10 @@ export default function CustomerSearchScreen() {
             />
           </View>
         )}
-        onEndReached={hasMore ? loadMore : undefined}
-        onEndReachedThreshold={0.4}
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.searchFields}>
-              <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" autoFocus /></View>
+              <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" /></View>
               <View style={styles.searchField}><SearchBar value={brandQuery} onChangeText={setBrandQuery} placeholder="Brand name" /></View>
               <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} style={[styles.catalogButton, { backgroundColor: colors.primarySoft, borderColor: colors.borderLight }]} accessibilityRole="button" accessibilityLabel="Open all medicines">
                 <Text style={[styles.catalogIcon, { color: colors.accent }]}>▦</Text>
@@ -152,13 +146,7 @@ export default function CustomerSearchScreen() {
             ) : null}
           </View>
         }
-        ListFooterComponent={
-          loadingMore ? (
-            <View style={styles.footer}>
-              <LoadingState label="Loading more" />
-            </View>
-          ) : null
-        }
+
         // The error lives here rather than in `ListHeaderComponent`: the state
         // components carry `flex: 1`, which collapses to nothing above a list and
         // leaves the failure invisible. As the empty component it is the whole
@@ -167,7 +155,7 @@ export default function CustomerSearchScreen() {
           loading ? (
             <LoadingState label="Searching" />
           ) : error ? (
-            <ErrorState message={error} onRetry={reload} />
+            <ErrorState message={error} onRetry={() => { setCompanyQuery(""); setBrandQuery(""); }} />
           ) : searching ? (
             <EmptyState
               title="No matches"
