@@ -209,19 +209,10 @@ Deno.serve(async (request) => {
       return json({ destroyed: false, reason: 'invalid_product_id' }, 400)
     }
 
-    // Product deletion is an admin action. Checked here with the service role, since the
-    // caller's own session only sees products, not the roles behind them.
-    const adminClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    )
-    const { data: profile } = await adminClient
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
-      .maybeSingle()
-
-    if (profile?.role !== 'admin') {
+    // Product deletion is an admin action. Use the same verified-email-aware
+    // server authorization function as RLS; never trust a mutable profile role.
+    const { data: isAdmin, error: adminError } = await userClient.rpc('is_admin')
+    if (adminError || isAdmin !== true) {
       return json({ destroyed: false, reason: 'not_authorized' }, 403)
     }
 
