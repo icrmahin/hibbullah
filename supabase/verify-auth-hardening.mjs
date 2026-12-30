@@ -24,5 +24,5 @@ for (const [name, passed] of checks) {
   console.log(`  ${passed ? 'PASS' : 'FAIL'}  ${name}`)
   if (!passed) failed += 1
 }
-console.log(failed ? \`\n\${failed} security check(s) failed.\` : \`\nAll \${checks.length} security checks passed.\`)
+console.log(failed ? '\n' + failed + ' security check(s) failed.' : '\nAll ' + checks.length + ' security checks passed.')
 process.exitCode = failed ? 1 : 0
