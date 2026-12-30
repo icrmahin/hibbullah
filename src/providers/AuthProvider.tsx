@@ -16,23 +16,6 @@ import type { AuthSession, AuthContextType, LoginForm, RegisterForm } from '../t
 
 type VerifyOtpType = 'signup' | 'recovery' | 'invite' | 'magiclink' | 'email_change' | 'email'
 
-// Production allowlist. This is a FALLBACK, not the authority: the primary check is the
-// is_admin() RPC, and `hardenedIsAdmin` above trusts that whenever it answers. This set is
-// consulted only when the RPC is unreachable, plus as a client-side guard so a
-// profiles.role of 'admin' on a non-allowlisted address is logged and refused rather than
-// honoured.
-//
-// It must therefore match public.is_admin_email() exactly -- a mismatch does not show up
-// while the RPC is healthy, and then silently locks a real admin out on the one network
-// where the RPC fails. supabase/verify-sql-sync.mjs asserts the two agree, so a drift here
-// fails the test run instead of the app.
-const ADMIN_EMAILS = new Set(['icrmahin@gmail.com', 'hibbullah82026@gmail.com', 'hibbullah2027@gmail.com'])
-
-function isEmailAllowlisted(email?: string | null): boolean {
-  if (!email) return false
-  return ADMIN_EMAILS.has(email.trim().toLowerCase())
-}
-
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -219,15 +202,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data.session || !data.user) {
       throw new Error('No session returned. If you just signed up, check your email for confirmation.')
     }
-    const email = data.user.email
-    const hardenedIsAdmin = isEmailAllowlisted(email)
-    // Also verify via RPC after session established (best effort)
+    // Admin authorization is server-authoritative and fails closed.
     let rpcAdmin: boolean | null = null
     try {
       const r = await supabase.rpc('is_admin')
       if (!r.error) rpcAdmin = r.data === true
     } catch {}
-    const finalIsAdmin = rpcAdmin !== null ? rpcAdmin : hardenedIsAdmin
+    const finalIsAdmin = rpcAdmin === true
     // A blocked account signs in successfully at the auth layer and is refused here:
     // drop the fresh session immediately so no screen ever renders for it.
     try {
@@ -283,7 +264,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          role: 'customer',
          email: data.user.email,
          phone: form.phone,
-         isAdmin: isEmailAllowlisted(data.user.email),
+         isAdmin: false,
        }
      }
      return {
@@ -292,7 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
        role: 'customer',
        email: data.user.email,
        phone: form.phone,
-       isAdmin: isEmailAllowlisted(data.user.email),
+       isAdmin: false,
      }
   }, [])
 
@@ -324,7 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const minimalSession = { user: currentUser, access_token: '' } as unknown as Session
       await handleSessionChange(minimalSession)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleSessionChange is a plain (per-render) function; depending on it would change refreshUser's identity every render and re-memoize the auth context. The captured first-render closure only uses module singletons (supabase, ADMIN_EMAILS) and stable setState setters, so it is safe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleSessionChange is a plain (per-render) function; depending on it would change refreshUser's identity every render and re-memoize the auth context. The captured first-render closure only uses module singletons (supabase) and stable setState setters, so it is safe.
   }, [])
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
