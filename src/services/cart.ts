@@ -132,17 +132,20 @@ export async function addToCart(userId: string, productId: string, quantity = 1)
 }
 
 export async function updateCartItemQuantity(userId: string, itemId: string, quantity: number): Promise<void> {
-  if (quantity <= 0) {
-    await removeFromCart(userId, itemId)
-    return
+  if (quantity <= 0) { await removeFromCart(userId, itemId); return; }
+  const { data: item, error: itemError } = await supabase
+    .from("cart_items").select("product_id").eq("id", itemId).eq("user_id", userId).single();
+  if (itemError || !item) throw new Error("This cart item is no longer available.");
+  const { data: product, error: productError } = await supabase
+    .from("products").select("stock, is_active, is_deleted").eq("id", item.product_id).single();
+  if (productError || !product || !product.is_active || product.is_deleted) throw new Error("This medicine is no longer available.");
+  if (!Number.isInteger(quantity) || quantity > Number(product.stock ?? 0)) {
+    throw new Error(`Only ${Number(product.stock ?? 0)} unit(s) are currently available.`);
   }
-
-  const { error } = await supabase
-    .from('cart_items')
+  const { error } = await supabase.from("cart_items")
     .update({ quantity, updated_at: new Date().toISOString() })
-    .eq('id', itemId)
-    .eq('user_id', userId)
-  if (error) throw error
+    .eq("id", itemId).eq("user_id", userId);
+  if (error) throw error;
 }
 
 export async function removeFromCart(userId: string, itemId: string): Promise<void> {
