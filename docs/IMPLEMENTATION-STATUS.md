@@ -99,3 +99,24 @@ All items below remain pending until the final validation pass:
 - Contrast calculation: 27/27 pairs pass in light mode and 27/27 in dark mode.
 - Repository typecheck, lint, automated tests, Gradle build, and physical-device tests have not been run in this environment.
 - No production Supabase schema or migration was changed in this pass. Client-side cart operations now reject quantities above the latest product stock value.
+
+## Security remediation — in progress
+
+- [x] Remove client-side email allowlist fallback for administrator access; server RPC failures now fail closed.
+- [x] Require a verified Supabase Auth email before database administrator authorization, profile promotion, and admin JWT claims.
+- [x] Synchronize profile role after email confirmation and demote unverified allowlisted accounts.
+- [x] Use canonical `is_admin()` authorization in the Cloudinary deletion Edge Function instead of trusting `profiles.role`.
+- [x] Harden local Supabase Auth defaults: email confirmation, 12-character passwords, stronger password composition, and secure password changes.
+- [x] Mirror the verified-admin migration in the hosted bootstrap SQL.
+- [x] Add `npm run verify:auth-hardening` regression checks.
+- [ ] Apply and verify the new migration against hosted Supabase; this has not been executed from this repository change.
+- [ ] Enable the matching email-confirmation, password, and secure-password-change settings in the hosted Supabase dashboard.
+- [ ] Replace email allowlisting with immutable Auth user UUIDs and enforce administrator MFA.
+- [ ] Move native Supabase session persistence from AsyncStorage to Expo SecureStore.
+- [ ] Replace unsigned Cloudinary uploads with authenticated, short-lived signed uploads.
+- [ ] Add GitHub secret scanning, push protection, dependency alerts, CodeQL, and protected branch checks.
+
+Audit clarification:
+- The values in the tracked environment/config files were identified by the project owner as dummy values retained for sync. They are not being treated as confirmed leaked production credentials, and no credential rotation is being requested on that basis.
+- The public repository is intentionally remaining public during implementation so repository access continues to work. Make it private after the work is complete if that is the owner's preferred operating model.
+- Static checks have been added but have not yet been executed in a local checkout. Hosted Auth settings and production database state remain unverified.
