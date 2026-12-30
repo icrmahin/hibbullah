@@ -4,6 +4,7 @@ import AnimatedPressable from "../common/AnimatedPressable";
 import { useThemeColors } from "../../providers/ThemeProvider";
 import { radius, opacity as opacityToken } from "../../constants/sizes";
 import spacing from "../../constants/spacing";
+import { fontFamily, fontSize, lineHeight } from "../../constants/typography";
 import Icon from "../common/Icon";
 
 export default function QuantitySelector({ value, onChange, min = 1, max = 99 }: {
@@ -50,7 +51,8 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 99 }:
       />
       <AnimatedPressable compression="subtle" onPress={() => onChange(Math.min(safeMax, value + 1))} disabled={atMax} hitSlop={8} accessibilityRole="button" accessibilityLabel="Increase quantity" style={[styles.control, atMax && { opacity: opacityToken.disabled }]}>
         <Icon name="add" size={16} color={atMax ? colors.textMuted : colors.accent} />
-      </AnimatedPressable>      <Modal visible={showStockWarning} transparent animationType="fade" onRequestClose={() => setShowStockWarning(false)}>
+      </AnimatedPressable>
+      <Modal visible={showStockWarning} transparent animationType="fade" onRequestClose={() => setShowStockWarning(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.warningCard, { backgroundColor: colors.backgroundAlt, borderColor: colors.danger }]}>
             <Text style={[styles.warningTitle, { color: colors.danger }]}>Stock limit reached</Text>
