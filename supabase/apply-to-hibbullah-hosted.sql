@@ -10314,3 +10314,8 @@ update public.profiles p
        then 'admin'
      else 'customer'
    end;
+
+-- The allowlist predicate is an internal authorization primitive. Clients must not be
+-- able to enumerate which arbitrary email addresses are allowlisted.
+revoke all on function public.is_admin_email(text) from public, anon, authenticated;
+grant execute on function public.is_admin_email(text) to service_role;
