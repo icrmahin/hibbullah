@@ -8,6 +8,7 @@ import { useThemeColors } from "../../providers/ThemeProvider";
 import Screen from "../../components/common/Screen";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SearchBar from "../../components/common/SearchBar";
+import Icon from "../../components/common/Icon";
 import ProductCard from "../../components/products/ProductCard";
 import LoadingState from "../../components/common/LoadingState";
 import EmptyState from "../../components/common/EmptyState";
@@ -110,7 +111,7 @@ export default function CustomerSearchScreen() {
               <View style={styles.searchField}><SearchBar value={companyQuery} onChangeText={setCompanyQuery} placeholder="Company name" /></View>
               <View style={styles.searchField}><SearchBar value={brandQuery} onChangeText={setBrandQuery} placeholder="Brand name" /></View>
               <Pressable onPress={() => router.push("/(customer)/(tabs)/products")} style={[styles.catalogButton, { backgroundColor: colors.primarySoft, borderColor: colors.borderLight }]} accessibilityRole="button" accessibilityLabel="Open all medicines">
-                <Text style={[styles.catalogIcon, { color: colors.accent }]}>▦</Text>
+                <Icon name="grid-view" size={20} color={colors.accent} />
               </Pressable>
             </View>
             {resultText ? (
@@ -178,7 +179,6 @@ const styles = StyleSheet.create({
   searchFields: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   searchField: { flex: 1, minWidth: 0 },
   catalogButton: { width: 42, height: 42, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  catalogIcon: { fontSize: 23, fontWeight: "600" },
   resultText: {
     fontFamily: fontFamily.pjsMedium,
     fontSize: fontSize.caption,
