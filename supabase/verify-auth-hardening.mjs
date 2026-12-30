@@ -8,7 +8,7 @@ const checks = [
   ['client has no email-based admin fallback', !/isEmailAllowlisted|ADMIN_EMAILS/.test(auth)],
   ['session hydration fails closed when is_admin RPC is false or unavailable', /const hardenedIsAdmin = rpcAdmin === true/.test(auth)],
   ['password login fails closed when is_admin RPC is false or unavailable', /const finalIsAdmin = rpcAdmin === true/.test(auth)],
-  ['allowlist predicate cannot be enumerated by client roles', /revoke all on function public\\.is_admin_email\\(text\\) from public, anon, authenticated/i.test(migration)],
+  ['allowlist predicate cannot be enumerated by client roles', /revoke all on function public\.is_admin_email\(text\) from public, anon, authenticated/i.test(migration)],
   ['database admin check requires a confirmed email', /u\.email_confirmed_at is not null[\s\S]*?public\.is_admin_email\(u\.email\)/.test(migration)],
   ['profile role is synchronized after email confirmation', /after update of email, email_confirmed_at on auth\.users/i.test(migration)],
   ['JWT admin claim requires verified email', /u\.email_confirmed_at is not null and public\.is_admin_email\(u\.email\)/.test(migration)],
@@ -24,5 +24,5 @@ for (const [name, passed] of checks) {
   console.log(`  ${passed ? 'PASS' : 'FAIL'}  ${name}`)
   if (!passed) failed += 1
 }
-console.log(failed ? `\\n${failed} security check(s) failed.` : `\\nAll ${checks.length} security checks passed.`)
+console.log(failed ? \`\n\${failed} security check(s) failed.\` : \`\nAll \${checks.length} security checks passed.\`)
 process.exitCode = failed ? 1 : 0
