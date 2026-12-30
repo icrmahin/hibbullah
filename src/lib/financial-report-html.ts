@@ -352,6 +352,51 @@ export function buildSalesReportHtml(params: {
   @media print {
     body { -webkit-print-color-adjust: exact; }
   }
+
+  /* Monochrome, low-ink print layout: thin rules, no filled panels or badges. */
+  .info, .customer-card, .order, .summary, .summary-card, .summary-card-highlight {
+    background: #ffffff !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  table.invoice-table thead tr, table.order-table thead tr, table.financial-table thead tr,
+  .orders-list .order-table thead tr { background: #ffffff !important; }
+  table.invoice-table th, table.order-table th, table.financial-table th,
+  .orders-list .order-table th {
+    color: #111111 !important;
+    background: #ffffff !important;
+    border-top: 0.7px solid #222222 !important;
+    border-bottom: 0.7px solid #222222 !important;
+  }
+  .totals-row.total {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-top: 1px solid #111111 !important;
+    border-bottom: 1px solid #111111 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .totals-row.total .label, .totals-row.total .value { color: #111111 !important; }
+  .summary-grid { gap: 10px !important; }
+  .status-cancelled, .status-delivered, .status-badge {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .free-delivery, .delivery-row .value, .totals-row.delivery .value,
+  .discount-percent, table.invoice-table td.final, table.order-table td.final {
+    color: #111111 !important;
+  }
+  table.invoice-table tbody tr, table.order-table tbody tr,
+  table.financial-table tbody tr, .orders-list .order-table tbody tr {
+    background: #ffffff !important;
+    border-bottom: 0.5px solid #bbbbbb !important;
+  }
+
 </style>
 </head>
 <body>
