@@ -444,7 +444,7 @@ export function buildInvoiceHtml(order: Order): string {
   }
 
   /* Monochrome, low-ink print layout: thin rules, no filled panels or badges. */
-  .info, .customer-card, .order, .summary, .summary-card, .summary-card-highlight {
+  .brand, .invoice-heading, .info, .customer-card, .order, .summary, .summary-card, .summary-card-highlight {
     background: #ffffff !important;
     border: 0 !important;
     border-radius: 0 !important;
