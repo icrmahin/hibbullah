@@ -1,26 +1,16 @@
 /**
- * Spacing scale — 4px base grid.
- * Use named values for all padding, margin, and gap.
+ * Compact 4px-based spacing scale. Shared across customer and admin surfaces.
  */
 export const spacing = {
-  /** 2px */
   xxs: 2,
-  /** 4px */
   xs: 4,
-  /** 8px */
-  sm: 8,
-  /** 12px */
-  md: 12,
-  /** 16px */
-  lg: 16,
-  /** 20px */
-  xl: 20,
-  /** 24px */
-  xxl: 24,
-  /** 32px */
-  xxxl: 32,
-  /** 48px */
-  massive: 48,
+  sm: 6,
+  md: 10,
+  lg: 14,
+  xl: 18,
+  xxl: 22,
+  xxxl: 28,
+  massive: 40,
 } as const;
 
 export default spacing;
