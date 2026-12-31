@@ -39,6 +39,7 @@ async function management(sql) {
 let userId = null
 let token = null
 let uploadedPublicId = null
+let productId = null
 let failed = 0
 const check = (condition, label, detail = '') => {
   console.log(`  ${condition ? 'PASS' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`)
@@ -58,7 +59,7 @@ try {
   token = session.access_token
   check(Boolean(token && userId), 'test administrator has an AAL2 session')
 
-  const productId = randomUUID()
+  productId = randomUUID()
   const signed = await api('/functions/v1/create-cloudinary-upload-signature', {
     method: 'POST',
     token,
@@ -118,7 +119,7 @@ try {
       await api('/functions/v1/delete-cloudinary-asset', {
         method: 'POST',
         token,
-        body: { scope: 'product', productId: uploadedPublicId.split('/')[1]?.split('-p')[0], previousPublicId: uploadedPublicId },
+        body: { scope: 'product', productId, previousPublicId: uploadedPublicId },
       })
     }
   } catch {}
