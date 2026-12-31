@@ -407,3 +407,37 @@ update public.profiles p
 -- decisions now use admin_allowlist.user_id.
 revoke all on function public.is_admin_email(text) from public, anon, authenticated;
 grant execute on function public.is_admin_email(text) to service_role;
+
+
+-- Administrator access requires a verified email AND an AAL2 session. TOTP is
+-- supported by Supabase Auth; the client must complete the challenge before admin RPCs
+-- and RLS policies grant privileged access.
+create or replace function public.is_admin_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+  select exists (
+    select 1 from auth.users u
+    join public.admin_allowlist a on a.user_id = u.id
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  )
+$fn$;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+  select coalesce(auth.jwt()->>'aal' = 'aal2', false)
+     and public.is_admin_account()
+$fn$;
+
+revoke all on function public.is_admin_account() from public, anon;
+grant execute on function public.is_admin_account() to authenticated, service_role;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated, service_role;
