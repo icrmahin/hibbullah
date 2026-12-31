@@ -74,6 +74,19 @@ function totp(secret, at = Date.now()) {
   return String(binary % 1_000_000).padStart(6, '0')
 }
 
+/** Confirm a disposable test account through the privileged test harness. */
+export async function confirmTestUser(email) {
+  if (!email || !email.toLowerCase().endsWith('@hibbullah.test')) {
+    throw new Error('confirmTestUser only accepts disposable @hibbullah.test accounts.')
+  }
+  const rows = JSON.parse(await query(
+    `select id from auth.users where lower(email) = lower('${email.replace(/'/g, "''")}') limit 1`,
+  ))
+  if (!rows.length) throw new Error(`No Auth user exists for ${email}.`)
+  await query(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = '${rows[0].id}'`)
+  return rows[0].id
+}
+
 /** Sign in normally, then raise newly-created test admins to AAL2 using a disposable TOTP factor. */
 export async function signInTestAdmin(email, password) {
   const session = await authRequest('token?grant_type=password', {
@@ -164,13 +177,9 @@ export async function sanitise() {
 
 export async function grantTestAdmin(email) {
   if (!email || !email.toLowerCase().endsWith('@hibbullah.test')) throw new Error('grantTestAdmin only accepts disposable @hibbullah.test accounts.')
-  const rows = JSON.parse(await query(
-    `select id from auth.users where lower(email) = lower('${email.replace(/'/g, "''")}') limit 1`,
-  ))
-  if (!rows.length) throw new Error(`No Auth user exists for ${email}; sign up the test account before granting it.`)
-  await query(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = '${rows[0].id}'`)
-  await query(`insert into public.admin_allowlist (user_id) values ('${rows[0].id}') on conflict (user_id) do nothing`)
-  return rows[0].id
+  const userId = await confirmTestUser(email)
+  await query(`insert into public.admin_allowlist (user_id) values ('${userId}') on conflict (user_id) do nothing`)
+  return userId
 }
 
 export async function revokeTestAdmin() {
