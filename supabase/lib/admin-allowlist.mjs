@@ -162,6 +162,7 @@ export async function grantTestAdmin(email) {
   if (!rows.length) throw new Error(`No Auth user exists for ${email}; sign up the test account before granting it.`)
   await query(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = '${rows[0].id}'`)
   await query(`insert into public.admin_allowlist (user_id) values ('${rows[0].id}') on conflict (user_id) do nothing`)
+  return rows[0].id
 }
 
 export async function revokeTestAdmin() {
