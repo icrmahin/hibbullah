@@ -16,7 +16,7 @@ const checks = [
   ['client has no email-based admin fallback', !/isEmailAllowlisted|ADMIN_EMAILS/.test(auth) && !/ADMIN_EMAILS|isAdminEmail/.test(signup)],
   ['session hydration identifies administrators through the UUID RPC', /checkIsAdminAccountRpc/.test(auth) && /setRequiresAdminMfa\(adminAccount && !mfaVerified\)/.test(auth)],
   ['password login uses the server-side UUID allowlist', /rpc\('is_admin_account'\)/.test(auth)],
-  ['owner email invitations are claimed only after Auth email verification', /create table if not exists public\\.admin_invites[\\s\\S]*?email_confirmed_at is not null[\\s\\S]*?claim_admin_invite/i.test(migration)],
+  ['owner email invitations are claimed only after Auth email verification', /create table if not exists public\\.admin_invites/i.test(migration) && /if new\\.email_confirmed_at is not null[\\s\\S]*?perform public\\.claim_admin_invite/i.test(migration)],
   ['admin allowlist uses immutable Auth UUIDs', /create table if not exists public\.admin_allowlist[\s\S]*?user_id uuid primary key references auth\.users\(id\)/i.test(migration)],
   ['admin account lookup requires confirmed email and UUID membership', /join public\.admin_allowlist a on a\.user_id = u\.id[\s\S]*?u\.email_confirmed_at is not null/i.test(migration)],
   ['admin authorization requires AAL2', /auth\.jwt\(\)->>'aal' = 'aal2'[\s\S]*?public\.is_admin_account\(\)/i.test(migration)],
