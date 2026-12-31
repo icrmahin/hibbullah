@@ -927,30 +927,30 @@ for (const file of ['src/providers/AuthProvider.tsx', 'src/components/auth/Unifi
   const source = readFileSync(file, 'utf8')
   report(
     !/ADMIN_EMAILS|isAdminEmail|isEmailAllowlisted/.test(source),
-    `${file} contains no client-side administrator email allowlist`,
+    \`\${file} contains no client-side administrator email allowlist\`,
   )
 }
 
-const uuidMigration = readFileSync(`${MIGRATIONS_DIR}/20261230010000_require_verified_admin_email.sql`, 'utf8')
+const uuidMigration = readFileSync(\`\${MIGRATIONS_DIR}/20261230010000_require_verified_admin_email.sql\`, 'utf8')
 report(
-  /create table if not exists public\\.admin_allowlist[\\s\\S]*?user_id uuid primary key references auth\\.users\\(id\\)/i.test(uuidMigration),
+  /create table if not exists public\.admin_allowlist[\s\S]*?user_id uuid primary key references auth\.users\(id\)/i.test(uuidMigration),
   'administrator authorization uses immutable Auth UUIDs',
 )
 report(
-  /auth\\.jwt\\(\\)->>'aal' = 'aal2'[\\s\\S]*?public\\.is_admin_account\\(\\)/i.test(uuidMigration),
+  /auth\.jwt\(\)->>'aal' = 'aal2'[\s\S]*?public\.is_admin_account\(\)/i.test(uuidMigration),
   'administrator database authorization requires AAL2',
 )
 report(
-  /create table if not exists public\\.admin_invites[\\s\\S]*?claim_admin_invite/i.test(uuidMigration),
+  /create table if not exists public\.admin_invites[\s\S]*?claim_admin_invite/i.test(uuidMigration),
   'unregistered owners can claim one-time invitations only after email verification',
 )
 const toolingAdmins = (
-  readFileSync('supabase/lib/admin-allowlist.mjs', 'utf8').match(/REAL_ADMINS\\s*=\\s*\\[([\\s\\S]*?)\\]/)?.[1] ?? ''
+  readFileSync('supabase/lib/admin-allowlist.mjs', 'utf8').match(/REAL_ADMINS\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? ''
 ).match(/'[^']+@[^']+'/g)?.map((e) => e.replace(/'/g, '')).sort() ?? []
 report(
   same(toolingAdmins),
   'the disposable-test tooling knows the three owner invitation addresses',
-  `tooling: ${toolingAdmins.join(', ') || '(not found)'} · db: ${dbAdmins.join(', ') || '(not found)'}`,
+  \`tooling: \${toolingAdmins.join(', ') || '(not found)'} · db: \${dbAdmins.join(', ') || '(not found)'}\`,
 )
 report(dbAdmins.length === 3, 'the legacy owner invitation list contains three addresses', dbAdmins.join(', '))
 
