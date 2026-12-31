@@ -27,7 +27,7 @@
  *   set -a && . ./.env && set +a && node supabase/verify-batch-numbers.mjs
  */
 import { randomUUID } from 'node:crypto'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
 import { env } from 'node:process'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -101,12 +101,8 @@ async function api(path, { method = 'GET', token, body, prefer } = {}) {
 const rpc = (name, token, args) => api(`/rest/v1/rpc/${name}`, { method: 'POST', token, body: args })
 
 async function signIn(who) {
-  const r = await api('/auth/v1/token?grant_type=password', {
-    method: 'POST',
-    body: { email: who.email, password: who.password },
-  })
-  if (!r.json?.access_token) throw new Error(`sign-in ${who.email}: ${r.text.slice(0, 250)}`)
-  return { ...who, id: r.json.user.id, token: r.json.access_token }
+  const session = await signInTestAdmin(who.email, who.password)
+  return { ...who, id: session.user.id, token: session.access_token }
 }
 
 async function signUp(who) {
