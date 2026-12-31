@@ -10572,3 +10572,110 @@ revoke all on function public.is_admin_account() from public, anon;
 grant execute on function public.is_admin_account() to authenticated, service_role;
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated, service_role;
+
+
+
+
+-- Email addresses are used only as one-time invitations for known owners who have
+-- not created an Auth account yet. Once a verified address claims an invitation,
+-- authorization is UUID-only through admin_allowlist.
+create table if not exists public.admin_invites (
+  email text primary key check (email = lower(email)),
+  created_at timestamptz not null default now(),
+  claimed_by uuid unique references auth.users(id) on delete set null,
+  claimed_at timestamptz
+);
+revoke all on table public.admin_invites from public, anon, authenticated;
+grant all on table public.admin_invites to service_role;
+
+insert into public.admin_invites (email)
+values
+  ('icrmahin@gmail.com'),
+  ('hibbullah82026@gmail.com'),
+  ('hibbullah2027@gmail.com')
+on conflict (email) do nothing;
+
+create or replace function public.claim_admin_invite(p_user_id uuid, p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_claimed boolean := false;
+begin
+  if p_user_id is null or p_email is null then
+    return false;
+  end if;
+  update public.admin_invites
+     set claimed_by = p_user_id,
+         claimed_at = now()
+   where email = lower(p_email)
+     and (claimed_by is null or claimed_by = p_user_id);
+  v_claimed := found;
+  if v_claimed then
+    insert into public.admin_allowlist (user_id)
+    values (p_user_id)
+    on conflict (user_id) do nothing;
+  end if;
+  return v_claimed;
+end;
+$fn$;
+revoke all on function public.claim_admin_invite(uuid, text) from public, anon, authenticated;
+grant execute on function public.claim_admin_invite(uuid, text) to service_role;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+  v_phone text;
+begin
+  if new.email_confirmed_at is not null then
+    perform public.claim_admin_invite(new.id, new.email);
+  end if;
+  if new.email_confirmed_at is not null
+     and exists (select 1 from public.admin_allowlist a where a.user_id = new.id) then
+    v_role := 'admin';
+  end if;
+  v_phone := nullif(coalesce(new.raw_user_meta_data->>'phone', ''), '');
+  insert into public.profiles (id, name, email, phone, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+          new.email, v_phone, v_role)
+  on conflict (id) do update set
+    email = excluded.email,
+    role = excluded.role,
+    name = coalesce(public.profiles.name, excluded.name),
+    phone = coalesce(public.profiles.phone, excluded.phone),
+    updated_at = now();
+  return new;
+end;
+$fn$;
+
+create or replace function public.sync_profile_on_email_confirmation()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+begin
+  if new.email_confirmed_at is not null then
+    perform public.claim_admin_invite(new.id, new.email);
+  end if;
+  if new.email_confirmed_at is not null
+     and exists (select 1 from public.admin_allowlist a where a.user_id = new.id) then
+    v_role := 'admin';
+  end if;
+  if new.email_confirmed_at is distinct from old.email_confirmed_at
+     or new.email is distinct from old.email then
+    update public.profiles set email = new.email, role = v_role, updated_at = now()
+    where id = new.id;
+  end if;
+  return new;
+end;
+$fn$;
