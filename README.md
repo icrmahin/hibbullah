@@ -131,12 +131,12 @@ whole catalogue to do arithmetic, and the only data stored outside Supabase is i
 | Language      | **TypeScript 6** (`strict`)                                   | Path aliases `@/* → ./src/*`, `@/assets/* → ./assets/*`                       |
 | Backend       | **Supabase** (`@supabase/supabase-js`)                        | Postgres 17, Auth, Realtime, Storage, Edge Functions                          |
 | Database      | PostgreSQL with RLS, SECURITY DEFINER RPCs, triggers          | 55 migrations under `supabase/migrations/`                                    |
-| Images        | **Cloudinary**                                                | Unsigned upload presets for products/avatars, signed delete via Edge Function |
+| Images        | **Cloudinary**                                                | Server-signed uploads and owner-scoped deletion via Supabase Edge Functions |
 | Lists         | **@shopify/flash-list 2**                                     | Explicit draw distance, lazy images, keyset pagination                        |
 | Fonts         | **Sora** + **Plus Jakarta Sans**                              | Google Fonts via `@expo-google-fonts/*`                                       |
 | Icons         | **lucide-react-native**, `@expo/vector-icons`, `expo-symbols` |                                                                               |
 | Animation     | **react-native-reanimated 4**                                 | Restrained press/page motion, reduced-motion aware                            |
-| Local storage | **AsyncStorage**                                              | Session fallback, theme, local favourites                                     |
+| Local storage | **Expo SecureStore + AsyncStorage**                           | Native auth sessions in Keystore/Keychain; AsyncStorage for non-secret app data |
 | Notifications | **expo-notifications** + Supabase Realtime                    | Push tokens stored in `push_tokens`                                           |
 | OTA           | **expo-updates**                                              | Fingerprint runtime version, production channel                               |
 | Build/release | **EAS CLI / EAS Build**                                       | Profiles in `eas.json`                                                        |
@@ -169,8 +169,9 @@ whole catalogue to do arithmetic, and the only data stored outside Supabase is i
 │                                                                         │
 └─────────────────────────────────────────────────────────────────────────┘
                     │
+                    ├──► Supabase Edge Function: create-cloudinary-upload-signature
                     └──► Supabase Edge Function: delete-cloudinary-asset
-                         (the only place CLOUDINARY_API_SECRET lives)
+                         (both use server-side CLOUDINARY_API_SECRET)
 ```
 
 ### Layering rules
@@ -433,8 +434,12 @@ stored in Postgres; only image **bytes** live in Cloudinary.
 - `cost_price` is **revoked at the column level** for anon/authenticated; all product
   reads use explicit column lists.
 - Customer blocking is enforced server-side (`is_blocked`), not just in the UI.
-- Admin allowlist is stored **only** in `public.is_admin_email()`; `handle_new_user`,
-  `is_admin`, the JWT hook and order transitions all delegate to it.
+- Admin authorization is UUID-based in `public.admin_allowlist`; verified one-time
+  invitations are claimed only after Supabase confirms email ownership.
+- Every admin database operation requires a verified TOTP session at AAL2; the app routes
+  allowlisted admins through the MFA enrollment/challenge screen before opening admin tools.
+- Native Supabase refresh tokens are stored in Android Keystore / iOS Keychain through
+  Expo SecureStore; existing AsyncStorage sessions are migrated on first read.
 - Audit log trimming and a clear-log guard prevent accidental history loss.
 - The Cloudinary secret never ships in the app bundle.
 
@@ -446,13 +451,12 @@ stored in Postgres; only image **bytes** live in Cloudinary.
 
 1. `src/app/index.tsx` waits for `AuthProvider` to resolve the session.
 2. No session → `/(auth)/welcome`; session → `/(customer)/(tabs)`.
-3. Email confirmation is disabled for instant signup; passwords are checked against the
+3. Email confirmation is required for privileged access; password changes are checked against the
    current credential before change using a **throwaway Supabase client**
    (`createCredentialCheckClient`) so the real session is untouched.
 4. Email reset links land on `auth-callback.tsx`, which routes recovery links to
    `/(auth)/reset-password` and normal sign-ins to the app.
-5. `AuthProvider` exposes `session`, `user`, `isAdmin`, `loading`; `useAuth()` is the only
-   way screens read it.
+5. `AuthProvider` exposes `session`, `user`, `isAdmin`, `requiresAdminMfa`, and `loading`; `useAuth()` is the only way screens read it.
 
 ### Roles
 
@@ -461,9 +465,9 @@ stored in Postgres; only image **bytes** live in Cloudinary.
 | `customer` | Storefront only. `(admin)` redirects to the shop.                                                                                             |
 | `admin`    | Storefront **and** `(admin)`. The shop remains the default landing; the admin area is reachable from Settings → Admin and the desktop header. |
 
-Admins are promoted automatically at signup when their email is in the server-side
-allowlist. Adding an admin is a one-line migration (see
-`20260927030000_add_third_admin.sql`).
+Existing owners are seeded into the private UUID allowlist. An owner who has not registered
+can claim a one-time invitation only after verifying the invited email. New administrators
+must be explicitly invited by a trusted database operator, then enroll a TOTP factor.
 
 ---
 
@@ -471,14 +475,14 @@ allowlist. Adding an admin is a one-line migration (see
 
 Hibbullah uses Cloudinary for image bytes only.
 
-- **Products:** upload preset `hibbullah_products`, folder `products/`,
-  deterministic public ID `products/<product-uuid>`.
-- **Avatars:** upload preset `hibbullah_avatars`, folder `avatars/`,
-  deterministic public ID `avatars/<user-id>`.
-- Replacing an image overwrites the same asset instead of orphaning a new one.
-- The client uses **unsigned** upload presets; it cannot destroy assets.
-- Deletion goes through the `delete-cloudinary-asset` Edge Function, which holds
-  `CLOUDINARY_API_SECRET` and verifies the caller before deleting.
+- Product and avatar uploads request short-lived signed parameters from
+  `create-cloudinary-upload-signature`; the server derives the owner, folder and public ID.
+- Product uploads require an AAL2 administrator session; avatar uploads are scoped to the
+  authenticated user.
+- Upload signatures use Cloudinary's SHA-1 signing scheme and set `overwrite=false`.
+- The client never receives `CLOUDINARY_API_SECRET` and no unsigned upload preset is used.
+- Deletion goes through `delete-cloudinary-asset`, which independently verifies ownership
+  or AAL2 administrator access before destroying an asset.
 
 Public env values are inlined at build time by Expo. They are also present in `eas.json`
 for both build profiles, because a missing `EXPO_PUBLIC_*` value is a runtime failure, not a
@@ -550,7 +554,7 @@ Theme selection is **per user** (stored in AsyncStorage), with a device-global f
 - **npm** (or a compatible package manager; a `package-lock.json` is committed)
 - **Expo Go** for quick device testing, or Android Studio / Xcode for native builds
 - A **Supabase** project (hosted or local via Supabase CLI)
-- A **Cloudinary** account with unsigned upload presets for `products/` and `avatars/`
+- A **Cloudinary** account with API key/secret stored as Supabase Edge Function secrets
 - Optional: **EAS CLI** for cloud builds and OTA updates
 
 ### 1. Install
@@ -569,8 +573,6 @@ Create `.env` in the project root (it is git-ignored):
 EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
 EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
-EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_product_preset
-EXPO_PUBLIC_CLOUDINARY_AVATAR_UPLOAD_PRESET=your_avatar_preset
 ```
 
 - For **local Supabase**, set `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`.
@@ -592,8 +594,7 @@ npm run web          # web dev server
 ### 4. First-run checklist
 
 1. Apply migrations to your Supabase project (see [Database workflow](#database-workflow)).
-2. Sign in with an allowlisted admin email; `handle_new_user` creates the profile and
-   promotes the role.
+2. Verify an invited owner email, sign in, and complete TOTP enrollment before opening admin tools.
 3. Create a category and a product (with and without an image).
 4. Place a test order as a customer, then confirm it as an admin.
 5. Configure the push-notification Edge Function secret and deploy the function if you
@@ -608,8 +609,6 @@ npm run web          # web dev server
 | `EXPO_PUBLIC_SUPABASE_URL`                    | Yes          | Supabase project URL (or `http://127.0.0.1:54321` locally)               |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`        | Yes          | Supabase publishable/anon key                                            |
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME`           | Yes          | Cloudinary cloud name                                                    |
-| `EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET`        | Yes          | Unsigned preset for `products/`                                          |
-| `EXPO_PUBLIC_CLOUDINARY_AVATAR_UPLOAD_PRESET` | Yes          | Unsigned preset for `avatars/`                                           |
 | `HIBBULLAH_SUPABASE_TOKEN`                    | Tooling only | Management API token used by migration/verification scripts (never ship) |
 
 **Build-time note:** `EXPO_PUBLIC_*` values are inlined into the bundle. Keep them in
@@ -619,9 +618,9 @@ npm run web          # web dev server
 
 | Secret                  | Used by                   |
 | ----------------------- | ------------------------- |
-| `CLOUDINARY_CLOUD_NAME` | `delete-cloudinary-asset` |
-| `CLOUDINARY_API_KEY`    | `delete-cloudinary-asset` |
-| `CLOUDINARY_API_SECRET` | `delete-cloudinary-asset` |
+| `CLOUDINARY_CLOUD_NAME` | `create-cloudinary-upload-signature`, `delete-cloudinary-asset` |
+| `CLOUDINARY_API_KEY`    | `create-cloudinary-upload-signature`, `delete-cloudinary-asset` |
+| `CLOUDINARY_API_SECRET` | `create-cloudinary-upload-signature`, `delete-cloudinary-asset` |
 
 ---
 
@@ -827,11 +826,11 @@ The repo's operating rules are in **[`AGENT.md`](./AGENT.md)**. The essentials:
 | `Missing EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env` is missing the key or the dev server was not restarted after changing it.                                                                              |
 | Supabase queries fail with `42501` on products | A `select *` slipped in after `cost_price` was revoked. Use `PRODUCT_PUBLIC_COLUMNS` / an RPC.                                                                |
 | Images upload locally but not in an EAS build  | Cloudinary `EXPO_PUBLIC_*` values are missing from `eas.json` for that profile.                                                                               |
-| Avatar upload rejected by Cloudinary           | The product preset cannot upload into `avatars/`; create/use the avatar preset.                                                                               |
+| Avatar upload rejected by Cloudinary           | Deploy `create-cloudinary-upload-signature` and set the three `CLOUDINARY_*` Edge Function secrets.                                                          |
 | OTA update never applies                       | Runtime fingerprint mismatch (local native residue) or the update was published to a different channel. Check `.fingerprintignore` and `eas update:list`.     |
 | Push notifications don't arrive                | Device permission/token not registered, `push_tokens` is empty, or the server-side Expo push call failed. Check `push_tokens` and the database/`pg_net` logs. |
 | Realtime notification duplication / stale list | Each hook instance uses a unique channel name; do not reuse channel names across mounts.                                                                      |
-| Local web export fails on `window`             | The Supabase client detects SSR and skips AsyncStorage by design; a new direct `AsyncStorage` call during render can still break SSR.                         |
+| Native session missing after upgrade           | The SecureStore adapter migrates legacy AsyncStorage sessions on first read; if migration fails, sign in again and inspect native secure-storage support.     |
 | Search returns nothing for 1 character         | `MIN_SEARCH_TERM_LENGTH = 2` by design.                                                                                                                       |
 | `verify:*` fails after a design change         | Read `docs/DESIGN-SYSTEM.md` §9; fix the anchor/token rather than the verifier.                                                                               |
 
@@ -841,10 +840,11 @@ The repo's operating rules are in **[`AGENT.md`](./AGENT.md)**. The essentials:
 
 ### Known owner actions
 
-- Rotate any leaked management/service keys before applying new migrations.
-- Create/verify the `hibbullah_avatars` unsigned upload preset (folder `avatars/`).
-- Set Edge Function secrets and deploy `delete-cloudinary-asset` for image deletion.
-- Apply pending migrations and keep `apply-to-hibbullah-hosted.sql` in sync.
+- Apply `20261230010000_require_verified_admin_email.sql` to hosted Supabase.
+- Enable hosted email confirmation and TOTP enrollment/verification; verify all three owner invitations.
+- Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` as Edge Function secrets.
+- Deploy `create-cloudinary-upload-signature` and the updated `delete-cloudinary-asset` function.
+- Run the live signed-upload, avatar ownership, UUID allowlist and AAL2 integration tests.
 - Seed the real catalogue and measure `browse_products` / `search_products` with `explain
 (analyze)` on a large dataset.
 - Optionally enable `custom_access_token_hook` in the Supabase dashboard (the app uses the
