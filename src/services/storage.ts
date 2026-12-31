@@ -9,19 +9,8 @@ const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/jp
 const READ_FAILED = 'Could not read selected image'
 const TOO_LARGE = 'Image too large — max 5MB after compression. Try a smaller image.'
 
-// Cloudinary config — read from .env (EXPO_PUBLIC_ is the only prefix Expo inlines).
-// Never put your Cloudinary API secret here: this code runs entirely on the client.
+// Cloudinary's API secret and upload authorization stay in Supabase Edge Functions.
 const CLOUDINARY_CLOUD_NAME = (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '').trim()
-const CLOUDINARY_PRODUCT_PRESET = (process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? '').trim()
-/**
- * Avatars need their own unsigned preset because the product preset is
- * folder-scoped to `products`; Cloudinary rejects an upload whose folder is
- * outside the preset's allowed folders. Falls back to the product preset so an
- * existing local .env keeps working before the dedicated one is created.
- */
-const CLOUDINARY_AVATAR_PRESET = (
-  process.env.EXPO_PUBLIC_CLOUDINARY_AVATAR_UPLOAD_PRESET ?? CLOUDINARY_PRODUCT_PRESET
-).trim()
 
 /** Folder inside Cloudinary where product images are stored. */
 export const CLOUDINARY_UPLOAD_FOLDER = 'products'
@@ -33,34 +22,6 @@ const AVATAR_IMAGE_WIDTH = 400
 
 /** Name of the Edge Function that holds CLOUDINARY_API_SECRET and destroys assets. */
 const DELETE_FUNCTION = 'delete-cloudinary-asset'
-
-/**
- * `EXPO_PUBLIC_*` values are inlined at build time, so a missing variable is a
- * runtime failure on a user's device rather than a build error. These presets
- * are unsigned names, not secrets — Cloudinary's public API surface.
- */
-export function getCloudinaryConfig(folder: 'products' | 'avatars' = 'products'): {
-  cloudName: string;
-  uploadPreset: string;
-} {
-  const uploadPreset = folder === 'avatars' ? CLOUDINARY_AVATAR_PRESET : CLOUDINARY_PRODUCT_PRESET
-
-  if (!CLOUDINARY_CLOUD_NAME || !uploadPreset) {
-    const missing = [
-      !CLOUDINARY_CLOUD_NAME && 'EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME',
-      !CLOUDINARY_PRODUCT_PRESET && 'EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET',
-      !uploadPreset && 'EXPO_PUBLIC_CLOUDINARY_AVATAR_UPLOAD_PRESET',
-    ]
-      .filter(Boolean)
-      .join(', ')
-    throw new Error(
-      `Cloudinary is not configured (missing ${missing}). Add it to .env or eas.json, ` +
-        'then rebuild with: npx expo start --clear',
-    )
-  }
-
-  return { cloudName: CLOUDINARY_CLOUD_NAME, uploadPreset }
-}
 
 /**
  * Every upload gets a fresh public id.
@@ -247,13 +208,29 @@ async function readNativeImageBytes(uri: string): Promise<Uint8Array> {
 
 async function uploadToCloudinary(params: {
   localUri: string
-  folder: 'products' | 'avatars'
-  publicId: string
+  scope: 'product' | 'avatar'
+  productId?: string
+  slot?: 'primary' | 'secondary'
+  userId?: string
   width: number
   quality: number
 }): Promise<string> {
-  const { cloudName, uploadPreset } = getCloudinaryConfig(params.folder)
-  const { localUri, folder, publicId, width, quality } = params
+  if (!CLOUDINARY_CLOUD_NAME) {
+    throw new Error('Cloudinary is not configured. Set EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME and rebuild.')
+  }
+
+  const { localUri, width, quality } = params
+  const { data: signed, error: signingError } = await supabase.functions.invoke(
+    'create-cloudinary-upload-signature',
+    {
+      body: params.scope === 'product'
+        ? { scope: 'product', productId: params.productId, slot: params.slot ?? 'primary' }
+        : { scope: 'avatar' },
+    },
+  )
+  if (signingError || !signed?.signature || !signed?.publicId || !signed?.timestamp) {
+    throw new Error(signingError?.message ?? signed?.error ?? 'Could not authorize image upload.')
+  }
 
   const compressed = await compressImage(localUri, { width, quality })
   const uriToUpload = compressed.uri
@@ -263,52 +240,29 @@ async function uploadToCloudinary(params: {
 
   const form = new FormData()
   if (Platform.OS === 'web') {
-    // Browsers append a Blob/File directly, and a browser fetch of a `blob:` or `data:`
-    // URL does have a real status — this is the one place `res.ok` means anything.
     const res = await fetch(uriToUpload)
     if (!res.ok) throw new Error(READ_FAILED)
     const blob = await res.blob()
     if (blob.size > MAX_BYTES) throw new Error(TOO_LARGE)
-    form.append('file', blob, `${publicId}.${ext}`)
+    form.append('file', blob, `${signed.publicId}.${ext}`)
   } else {
-    // Expo SDK 57 replaces global `fetch` with its own implementation ("winter"), and its
-    // FormData converter recognises exactly three things: a string, a `Blob`, and an object
-    // with a `bytes()` method. Everything else is rejected with "Unsupported FormDataPart
-    // implementation". The classic React Native `{ uri, name, type }` part is in the fourth
-    // category, and the converter's own comment says why: "uri is not supported for React
-    // Native's FormData".
-    //
-    // That is what made every upload fail on a device -- both the avatar and the product
-    // photo -- while the web branch above kept working, because a browser takes a Blob. The
-    // failure is invisible to a web export, to `tsc` and to eslint, which is why it survived
-    // a green build and was only ever found by running the installed APK.
-    //
-    // Two of the three accepted shapes were available here. Appending `blob` itself would
-    // take the `instanceof Blob` branch, and on native that does hold: `globalThis.Blob` is
-    // React Native's Blob, which is what winter's `res.blob()` hands back. It is not used,
-    // because it rests on a prototype identity being what it appears to be on a platform
-    // with no test coverage here, while the `bytes()` branch is an unconditional
-    // `'bytes' in entry` check with no `instanceof` anywhere in it -- and the converter's own
-    // comment identifies that branch as the one meant for File/ExpoBlob. So `name`, `type`
-    // and `bytes` are the three properties it actually reads
-    // (`convertFormData.ts:21-28` and `:73-75`).
     const bytes = await readNativeImageBytes(uriToUpload)
     form.append('file', {
-      name: `${publicId}.${ext}`,
+      name: `${signed.publicId}.${ext}`,
       type: mime,
       bytes: async () => bytes,
     } as unknown as Blob)
   }
-  form.append('upload_preset', uploadPreset)
-  form.append('folder', folder)
-  form.append('public_id', publicId)
-  // No `overwrite`: it is rejected on unsigned uploads, and leaving it out does not
-  // make a repeat upload replace anything -- see productPublicId above. Each upload
-  // carries its own public id instead.
+
+  form.append('api_key', signed.apiKey)
+  form.append('timestamp', String(signed.timestamp))
+  form.append('signature', signed.signature)
+  form.append('folder', signed.folder)
+  form.append('public_id', signed.publicId)
 
   let response: Response
   try {
-    response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`, {
       method: 'POST',
       body: form,
     })
@@ -340,8 +294,9 @@ export async function uploadProductImage(
 ): Promise<string> {
   const url = await uploadToCloudinary({
     localUri,
-    folder: CLOUDINARY_UPLOAD_FOLDER,
-    publicId: productPublicId(productId, slot),
+    scope: 'product',
+    productId,
+    slot,
     width: PRODUCT_IMAGE_WIDTH,
     quality: 0.75,
   })
@@ -356,8 +311,8 @@ export async function uploadProductImage(
 export async function uploadAvatarImage(localUri: string, userId: string): Promise<string> {
   const url = await uploadToCloudinary({
     localUri,
-    folder: CLOUDINARY_AVATAR_FOLDER,
-    publicId: avatarPublicId(userId),
+    scope: 'avatar',
+    userId,
     width: AVATAR_IMAGE_WIDTH,
     quality: 0.8,
   })
