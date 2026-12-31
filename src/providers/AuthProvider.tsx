@@ -160,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRequiresAdminMfa(adminAccount && !mfaVerified)
       const displayRole: 'customer' | 'admin' = adminAccount ? 'admin' : 'customer'
       if (profileRole === 'admin' && !adminAccount) {
-        console.warn('[AuthProvider] blocked admin impersonation: profiles.role=admin but email not allowlisted', email)
+        console.warn('[AuthProvider] blocked admin impersonation: profiles.role=admin but Auth UUID is not allowlisted', email)
       }
 
       const profilePhone = profile?.phone ?? ''
