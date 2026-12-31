@@ -10446,6 +10446,9 @@ begin
     v_allowed_role := 'admin';
   end if;
   new.role := v_allowed_role;
+  if v_allowed_role = 'admin' and (new.phone is null or new.phone = '') then
+    new.phone := null;
+  end if;
   new.updated_at := now();
   return new;
 end;
