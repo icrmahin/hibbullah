@@ -11,6 +11,8 @@ const edgeVerifier = readFileSync('supabase/verify-edge-function.mjs', 'utf8')
 const avatarVerifier = readFileSync('supabase/verify-avatar-flow.mjs', 'utf8')
 const signup = readFileSync('src/components/auth/UnifiedAuth.tsx', 'utf8')
 const sqlSync = readFileSync('supabase/migrations/20261230010000_require_verified_admin_email.sql', 'utf8')
+const transitionStart = sqlSync.lastIndexOf('create or replace function public.transition_order_status')
+const transition = sqlSync.slice(transitionStart)
 
 const checks = [
   ['client has no email-based admin fallback', !/isEmailAllowlisted|ADMIN_EMAILS/.test(auth) && !/ADMIN_EMAILS|isAdminEmail/.test(signup)],
