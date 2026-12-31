@@ -284,8 +284,8 @@ async function uploadToCloudinary(params: {
 
 /**
  * Upload a product image. Text and numbers live in Supabase; only the binary
- * lives in Cloudinary. The public id is derived from the product id, so
- * re-uploading replaces the existing asset rather than creating a new one.
+ * lives in Cloudinary. The server issues a unique public id for each upload;
+ * the caller reclaims the superseded asset after the product row is saved.
  */
 export async function uploadProductImage(
   localUri: string,
@@ -304,9 +304,9 @@ export async function uploadProductImage(
 }
 
 /**
- * Upload a profile picture to a single per-user slot. The first upload creates
- * `avatars/<userId>`; every later upload overwrites that same asset, so a user
- * never accumulates orphaned avatars.
+ * Upload a profile picture. The server derives ownership from the authenticated
+ * session and issues a unique public id. The caller deletes the superseded asset
+ * after the new profile image has been saved.
  */
 export async function uploadAvatarImage(localUri: string, _userId: string): Promise<string> {
   const url = await uploadToCloudinary({
