@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // FIX: handleSessionChange/fetchProfile/checkIsAdminRpc remain plain (hoisted) function
+  // FIX: handleSessionChange/fetchProfile/checkIsAdminAccountRpc remain plain (hoisted) function
   // declarations. The first fix attempt converted them into useCallback chains, which tripped the
   // react-hooks compiler rules — the session effect below references handleSessionChange earlier
   // in the body, and a const there is a TDZ access ("accessed before it is declared") that also
