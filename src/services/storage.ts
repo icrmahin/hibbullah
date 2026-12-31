@@ -298,7 +298,6 @@ export async function uploadAvatarImage(localUri: string, _userId: string): Prom
   const url = await uploadToCloudinary({
     localUri,
     scope: 'avatar',
-    userId,
     width: AVATAR_IMAGE_WIDTH,
     quality: 0.8,
   })
