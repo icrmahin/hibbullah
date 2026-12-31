@@ -258,6 +258,7 @@ async function uploadToCloudinary(params: {
   form.append('signature', signed.signature)
   form.append('folder', signed.folder)
   form.append('public_id', signed.publicId)
+  form.append('overwrite', 'false')
 
   let response: Response
   try {
