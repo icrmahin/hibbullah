@@ -20,7 +20,7 @@ It is Android-first (EAS production APK, arm64-v8a only), supports light/dark th
 responsive phone/tablet/desktop layouts, and delivers JavaScript changes over the air with
 Expo Updates.
 
- > **Status:** existing production workflows remain in place. Security hardening is implemented
+> **Status:** existing production workflows remain in place. Security hardening is implemented
 > on `feat/operations-and-reliability`; its new hosted migration and Edge Functions still require
 > deployment before the stronger admin/MFA and signed-upload protections are active in production.
 
@@ -246,7 +246,8 @@ whole catalogue to do arithmetic, and the only data stored outside Supabase is i
 │   ├── config.toml           local Supabase config (auth, realtime, edge runtime)
 │   ├── migrations/           55 ordered SQL migrations (source of truth)
 │   ├── functions/
-│   │   └── delete-cloudinary-asset/   Deno Edge Function (signed image delete)
+│   │   ├── create-cloudinary-upload-signature/  Deno Edge Function (signed upload authorization)
+│   │   └── delete-cloudinary-asset/   Deno Edge Function (owner/admin-scoped delete)
 │   ├── lib/                  admin allowlist helper + tests
 │   ├── sql/                  optional reference-data seed (categories/manufacturers)
 │   ├── seed.sql              empty deterministic local seed
