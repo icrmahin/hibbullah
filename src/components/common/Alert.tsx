@@ -95,6 +95,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.footnote,
     lineHeight: fontSize.footnote * lineHeight.normal,
   },
+  actionButton: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   action: {
     fontFamily: fontFamily.semiBold,
     fontSize: fontSize.footnote,
