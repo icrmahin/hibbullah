@@ -8,6 +8,7 @@ const storage = readFileSync('src/lib/supabase.ts', 'utf8')
 const uploadClient = readFileSync('src/services/storage.ts', 'utf8')
 const mfaScreen = readFileSync('src/app/admin-mfa.tsx', 'utf8')
 const edgeVerifier = readFileSync('supabase/verify-edge-function.mjs', 'utf8')
+const avatarVerifier = readFileSync('supabase/verify-avatar-flow.mjs', 'utf8')
 const signup = readFileSync('src/components/auth/UnifiedAuth.tsx', 'utf8')
 const sqlSync = readFileSync('supabase/migrations/20261230010000_require_verified_admin_email.sql', 'utf8')
 
@@ -31,6 +32,7 @@ const checks = [
   ['administrator MFA enrollment and challenge UI exists', /auth\.mfa\.enroll[\s\S]*?auth\.mfa\.challenge[\s\S]*?auth\.mfa\.verify/.test(mfaScreen)],
   ['client uploads request a signed server authorization', /create-cloudinary-upload-signature/.test(uploadClient) && /form\.append\('signature'/.test(uploadClient)],
   ['signed upload verifier contains no embedded Cloudinary API secret', !/CLOUDINARY_API_SECRET\\s*=\\s*['\"][^'\"]+['\"]/i.test(edgeVerifier)],
+  ['signed avatar verifier contains no embedded Cloudinary API secret', !/CLOUDINARY_API_SECRET\\s*=\\s*['\"][^'\"]+['\"]/i.test(avatarVerifier)],
   ['signed upload endpoint validates admin access and signs with Cloudinary SHA-1', /userClient\.rpc\('is_admin'\)/.test(uploadEdge) && /crypto\.subtle\.digest\([\s\S]*?'SHA-1'[\s\S]*?CLOUDINARY_API_SECRET/.test(uploadEdge)],
   ['Cloudinary deletion uses canonical AAL2 admin RPC', /userClient\.rpc\('is_admin'\)/.test(edge)],
   ['Cloudinary deletion no longer trusts profiles.role', !/profile\?\.role\s*!==\s*'admin'/.test(edge)],
