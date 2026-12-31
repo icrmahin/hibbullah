@@ -136,6 +136,7 @@ Audit clarification:
 - [x] Removed client-side administrator email allowlists and unsigned upload preset configuration.
 - [x] Replaced the old Cloudinary verifier that contained embedded API credentials with a signed-upload verifier that reads credentials from environment variables / Edge Function secrets.
 - [x] Added CodeQL, Gitleaks, npm audit, dependency review, and weekly Dependabot workflows.
+- [x] First CI dependency scan completed installation successfully and found 13 advisories (4 high, 9 moderate); the workflow now applies non-breaking `npm audit fix` updates and commits lockfile-only changes on this feature branch before rechecking. Breaking Expo upgrades are not forced.
 - [x] Updated administrator integration helpers to grant disposable test users by UUID and establish AAL2 test sessions.
 - [ ] Deploy the new `create-cloudinary-upload-signature` Edge Function and updated `delete-cloudinary-asset` function.
 - [ ] Apply `20261230010000_require_verified_admin_email.sql` to hosted Supabase.
