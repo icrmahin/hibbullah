@@ -29,6 +29,7 @@ jobs:
         run: npm audit fix || true
       - run: npm ci
       - run: npm run verify:auth-hardening
+      - run: npm run verify:sql-sync
       - name: Commit semver-safe lockfile updates
         if: github.event_name == 'push' && github.ref == 'refs/heads/feat/operations-and-reliability'
         run: |
