@@ -286,7 +286,9 @@ begin
   if exists (
     select 1 from auth.users u
     join public.admin_allowlist a on a.user_id = u.id
-    where u.id = v_user_id and u.email_confirmed_at is not null
+    where u.id = v_user_id
+      and u.email_confirmed_at is not null
+      and event->'claims'->>'aal' = 'aal2'
   ) then
     v_role := 'admin';
   end if;
