@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
@@ -66,7 +67,14 @@ const CHUNK_MARKER = '__HIBBULLAH_SECURE_CHUNKS__:'
 const secureSessionStorage = {
   async getItem(key: string): Promise<string | null> {
     const stored = await SecureStore.getItemAsync(key)
-    if (stored === null) return null
+    if (stored === null) {
+      // One-time migration for users upgrading from the previous AsyncStorage session store.
+      const legacy = await AsyncStorage.getItem(key)
+      if (legacy === null) return null
+      await this.setItem(key, legacy)
+      await AsyncStorage.removeItem(key)
+      return legacy
+    }
     if (!stored.startsWith(CHUNK_MARKER)) return stored
 
     const count = Number(stored.slice(CHUNK_MARKER.length))
@@ -123,6 +131,7 @@ const secureSessionStorage = {
       }
     }
     await SecureStore.deleteItemAsync(key)
+    await AsyncStorage.removeItem(key)
   },
 }
 
