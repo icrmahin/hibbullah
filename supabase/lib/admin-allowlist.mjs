@@ -155,11 +155,12 @@ export async function sanitise() {
 }
 
 export async function grantTestAdmin(email) {
-  if (!email || !email.includes('@')) throw new Error(`grantTestAdmin: invalid email ${email}`)
+  if (!email || !email.toLowerCase().endsWith('@hibbullah.test')) throw new Error('grantTestAdmin only accepts disposable @hibbullah.test accounts.')
   const rows = JSON.parse(await query(
     `select id from auth.users where lower(email) = lower('${email.replace(/'/g, "''")}') limit 1`,
   ))
   if (!rows.length) throw new Error(`No Auth user exists for ${email}; sign up the test account before granting it.`)
+  await query(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = '${rows[0].id}'`)
   await query(`insert into public.admin_allowlist (user_id) values ('${rows[0].id}') on conflict (user_id) do nothing`)
 }
 
