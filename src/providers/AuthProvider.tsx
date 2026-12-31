@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [isAdmin, setIsAdmin] = useState<boolean>(false)
+  const [requiresAdminMfa, setRequiresAdminMfa] = useState<boolean>(false)
   const [isBlocked, setIsBlocked] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
 
@@ -101,13 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function checkIsAdminRpc(): Promise<boolean | null> {
+  async function checkIsAdminAccountRpc(): Promise<boolean> {
     try {
-      const { data, error } = await supabase.rpc('is_admin')
-      if (error) return null
-      return data === true
+      const { data, error } = await supabase.rpc('is_admin_account')
+      return !error && data === true
     } catch {
-      return null
+      return false
     }
   }
 
@@ -139,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null)
         setUser(null)
         setIsAdmin(false)
+        setRequiresAdminMfa(false)
         setIsBlocked(true)
         return
       }
@@ -147,13 +148,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Phone source of truth is profiles.phone (not auth) — auth only for gmail, phone required for placing order
       const profile = await fetchProfile(session.user.id)
       const profileRole = profile?.role ?? null
-      // Server-authoritative and fail-closed: never grant admin from client-side email checks.
-      const rpcAdmin = await checkIsAdminRpc()
-      const hardenedIsAdmin = rpcAdmin === true
-      // Keep role for display but ensure isAdmin follows hardened truth
-      const displayRole: 'customer' | 'admin' = hardenedIsAdmin ? 'admin' : 'customer'
-      // Log mismatch for observability (customer with profiles.role admin should not be admin)
-      if (profileRole === 'admin' && !hardenedIsAdmin) {
+      // Admin identity is server-authoritative. Privileged RPC/RLS access separately requires AAL2.
+      const adminAccount = await checkIsAdminAccountRpc()
+      const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      const mfaVerified = assurance?.currentLevel === 'aal2'
+      setRequiresAdminMfa(adminAccount && !mfaVerified)
+      const displayRole: 'customer' | 'admin' = adminAccount ? 'admin' : 'customer'
+      if (profileRole === 'admin' && !adminAccount) {
         console.warn('[AuthProvider] blocked admin impersonation: profiles.role=admin but email not allowlisted', email)
       }
 
@@ -168,10 +169,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: displayRole,
         email: email || undefined,
         phone: profilePhone || undefined,
-        isAdmin: hardenedIsAdmin,
+        isAdmin: adminAccount,
       }
       setSession(authSession)
-      setIsAdmin(hardenedIsAdmin)
+      setIsAdmin(adminAccount)
 
       const appUser: User = {
         id: session.user.id || '',
@@ -187,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(null)
       setUser(null)
       setIsAdmin(false)
+      setRequiresAdminMfa(false)
     }
   }
 
@@ -199,13 +201,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data.session || !data.user) {
       throw new Error('No session returned. If you just signed up, check your email for confirmation.')
     }
-    // Admin authorization is server-authoritative and fails closed.
-    let rpcAdmin: boolean | null = null
+    // Admin identity comes from the private UUID allowlist; admin data remains AAL2-gated by RLS.
+    let finalIsAdmin = false
     try {
-      const r = await supabase.rpc('is_admin')
-      if (!r.error) rpcAdmin = r.data === true
+      const r = await supabase.rpc('is_admin_account')
+      finalIsAdmin = !r.error && r.data === true
     } catch {}
-    const finalIsAdmin = rpcAdmin === true
     // A blocked account signs in successfully at the auth layer and is refused here:
     // drop the fresh session immediately so no screen ever renders for it.
     try {
@@ -292,6 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
     setUser(null)
     setIsAdmin(false)
+    setRequiresAdminMfa(false)
     setIsBlocked(false)
   }, [user])
 
@@ -339,6 +341,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     user,
     isAdmin,
+    requiresAdminMfa,
     loading,
     isBlocked,
     signOut,
@@ -348,7 +351,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser,
     changePassword,
     sendPasswordResetEmail,
-  }), [session, user, isAdmin, isBlocked, loading, signOut, login, register, refreshUser, changePassword, sendPasswordResetEmail])
+  }), [session, user, isAdmin, requiresAdminMfa, isBlocked, loading, signOut, login, register, refreshUser, changePassword, sendPasswordResetEmail])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
