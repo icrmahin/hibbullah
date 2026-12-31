@@ -24,24 +24,10 @@ const AVATAR_IMAGE_WIDTH = 400
 const DELETE_FUNCTION = 'delete-cloudinary-asset'
 
 /**
- * Every upload gets a fresh public id.
- *
- * The obvious design -- a stable id per user or per product, so a re-upload replaces
- * the file in place -- does not work with an unsigned preset. `overwrite` is not in
- * Cloudinary's unsigned parameter allowlist, and omitting it does not fall back to
- * replacing: the upload returns 200 with the *existing* asset's version and
- * Cloudinary keeps serving the previous bytes. A stable id therefore looks like it
- * works while silently showing the old picture. (Confirmed against the live account:
- * two different images uploaded to one public id produced one asset, one version,
- * and the first image's bytes.)
- *
- * A unique suffix makes each upload a real new asset, and the superseded one is
- * destroyed through the Edge Function instead -- the only place the API secret exists.
- * Callers replacing an image pass the URL they are superseding so the old asset is
- * reclaimed instead of orphaned.
- *
- * The suffix is a timestamp plus randomness: the timestamp keeps ids sortable, the
- * random part stops two uploads in the same millisecond landing on one id.
+ * Upload authorization and public-id creation are server-side. The Edge Function
+ * derives the folder and owner from the authenticated session, signs Cloudinary
+ * parameters with the private API secret, and disables overwrite. Each upload gets
+ * a unique id; callers delete the superseded asset only after the new URL is saved.
  */
 function uploadSuffix(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
