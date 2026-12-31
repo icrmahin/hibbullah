@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
 const rawSupabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim()
@@ -58,9 +59,77 @@ if (!supabaseAnonKey) {
 const isWeb = Platform.OS === 'web'
 const isSSR = typeof window === 'undefined'
 
+// Supabase refresh tokens belong in Android Keystore / iOS Keychain, not plaintext
+// AsyncStorage. Split large session payloads to stay below Keychain item-size limits.
+const SECURE_CHUNK_SIZE = 1800
+const CHUNK_MARKER = '__HIBBULLAH_SECURE_CHUNKS__:'
+
+const secureSessionStorage = {
+  async getItem(key: string): Promise<string | null> {
+    const stored = await SecureStore.getItemAsync(key)
+    if (stored === null) return null
+    if (!stored.startsWith(CHUNK_MARKER)) return stored
+
+    const count = Number(stored.slice(CHUNK_MARKER.length))
+    if (!Number.isInteger(count) || count < 1 || count > 20) return null
+    const chunks = await Promise.all(
+      Array.from({ length: count }, (_, index) =>
+        SecureStore.getItemAsync(`${key}.chunk.${index}`),
+      ),
+    )
+    if (chunks.some((chunk) => chunk === null)) return null
+    return (chunks as string[]).join('')
+  },
+
+  async setItem(key: string, value: string): Promise<void> {
+    const previous = await SecureStore.getItemAsync(key)
+    const previousCount = previous?.startsWith(CHUNK_MARKER)
+      ? Number(previous.slice(CHUNK_MARKER.length))
+      : 0
+
+    if (value.length <= SECURE_CHUNK_SIZE) {
+      await SecureStore.setItemAsync(key, value)
+    } else {
+      const chunks = value.match(new RegExp(`[\\s\\S]{1,${SECURE_CHUNK_SIZE}}`, 'g')) ?? []
+      await Promise.all(
+        chunks.map((chunk, index) =>
+          SecureStore.setItemAsync(`${key}.chunk.${index}`, chunk),
+        ),
+      )
+      await SecureStore.setItemAsync(key, `${CHUNK_MARKER}${chunks.length}`)
+    }
+
+    if (previousCount > 0) {
+      const keep = value.length > SECURE_CHUNK_SIZE
+        ? Math.ceil(value.length / SECURE_CHUNK_SIZE)
+        : 0
+      await Promise.all(
+        Array.from({ length: Math.max(0, previousCount - keep) }, (_, offset) =>
+          SecureStore.deleteItemAsync(`${key}.chunk.${keep + offset}`),
+        ),
+      )
+    }
+  },
+
+  async removeItem(key: string): Promise<void> {
+    const stored = await SecureStore.getItemAsync(key)
+    if (stored?.startsWith(CHUNK_MARKER)) {
+      const count = Number(stored.slice(CHUNK_MARKER.length))
+      if (Number.isInteger(count) && count > 0 && count <= 20) {
+        await Promise.all(
+          Array.from({ length: count }, (_, index) =>
+            SecureStore.deleteItemAsync(`${key}.chunk.${index}`),
+          ),
+        )
+      }
+    }
+    await SecureStore.deleteItemAsync(key)
+  },
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    ...(isWeb || isSSR ? {} : { storage: AsyncStorage }),
+    ...(isWeb || isSSR ? {} : { storage: secureSessionStorage }),
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
