@@ -698,7 +698,7 @@ for (const fn of INTERNAL_ONLY) {
 const isAdminBody = latestBodies.get('public.is_admin') ?? ''
 report(
   /auth\.users/.test(isAdminBody) && /is_admin_email/.test(isAdminBody),
-  'is_admin is the single admin predicate, delegating to is_admin_email',
+  'is_admin requires AAL2 and delegates account identity to the UUID allowlist',
 )
 // is_admin() IS revoked from PUBLIC, in three historical migrations and deliberately: RLS
 // policies evaluate as the invoking role, so leaving it open to PUBLIC would expose the
@@ -713,7 +713,7 @@ report(
 const isAdminRevokes = (allMigrationSql.match(/revoke\s+[^;]*?on\s+function\s+public\.is_admin\s*\(\s*\)[^;]*;/gi) ?? [])
 report(
   isAdminRevokes.every((r) => /from\s+public\b/i.test(r) && !/from[^;]*\banon\b/i.test(r)),
-  'is_admin is never revoked from anon, which the public RLS policies require',
+  'is_admin remains executable by anon for public RLS evaluation but returns false without an authenticated AAL2 session',
   isAdminRevokes.length ? isAdminRevokes[0].replace(/\s+/g, ' ').slice(0, 110) : 'no revoke of is_admin found',
 )
 
@@ -922,55 +922,37 @@ for (const [file, label] of [
   }
 }
 
-// ── the client-side allowlist must match the database ──────────────────────────────
-//
-// The single-source refactor collapsed six *database* copies into one. It did not remove
-// the client copy, and that is the more dangerous half: AuthProvider.tsx keeps an
-// ADMIN_EMAILS set that it consults whenever the is_admin() RPC is unreachable, and
-// UnifiedAuth.tsx keeps another for the sign-in copy. The RPC is authoritative, so a drift
-// between these and is_admin_email() is invisible on a healthy network -- the app behaves
-// perfectly -- and then locks a real administrator out on precisely the request where the
-// RPC fails.
-//
-// It is also silent in the direction that matters most: adding an administrator to the
-// database and forgetting the client does not look like a bug, it looks like the new
-// administrator not existing.
-//
-// So all three lists are compared here, as a set, against the migration that owns them.
-const dbAdmins = emailLiterals(
-  functionBodies(readFileSync(`${MIGRATIONS_DIR}/20260927030000_add_third_admin.sql`, 'utf8')).get(
-    'public.is_admin_email',
-  ) ?? '',
-)
-  .map((e) => e.replace(/'/g, ''))
-  .sort()
-const same = (a) => a.join('|') === dbAdmins.join('|')
-
+// ── client authorization contains no administrator email list ───────────────────
 for (const file of ['src/providers/AuthProvider.tsx', 'src/components/auth/UnifiedAuth.tsx']) {
-  const set = readFileSync(file, 'utf8').match(/ADMIN_EMAILS\s*=\s*new Set\(\[([\s\S]*?)\]/)
-  const client = (set?.[1].match(/['"][^'"]+@[^'"]+['"]/g) ?? []).map((e) => e.replace(/['"]/g, '')).sort()
-  report(same(client), `${file} ADMIN_EMAILS matches the database`, `client: ${client.join(', ') || '(not found)'} · db: ${dbAdmins.join(', ') || '(not found)'}`)
+  const source = readFileSync(file, 'utf8')
+  report(
+    !/ADMIN_EMAILS|isAdminEmail|isEmailAllowlisted/.test(source),
+    `${file} contains no client-side administrator email allowlist`,
+  )
 }
 
-// Scoped to the array literal, not the whole file. Scanning the module for email-looking
-// text also matches its own regex source -- `/'[^']+@[^']+'/g` -- which shows up as the
-// nonsense address "]+@[^" and makes a correct list look wrong.
-const toolingAdmins = (
-  readFileSync('supabase/lib/admin-allowlist.mjs', 'utf8').match(/REAL_ADMINS\s*=\s*\[([\s\S]*?)\]/)?.[1] ??
-    ''
+const uuidMigration = readFileSync(`${MIGRATIONS_DIR}/20261230010000_require_verified_admin_email.sql`, 'utf8')
+report(
+  /create table if not exists public\\.admin_allowlist[\\s\\S]*?user_id uuid primary key references auth\\.users\\(id\\)/i.test(uuidMigration),
+  'administrator authorization uses immutable Auth UUIDs',
 )
-  .match(/'[^']+@[^']+'/g)
-  ?.map((e) => e.replace(/'/g, ''))
-  .sort() ?? []
+report(
+  /auth\\.jwt\\(\\)->>'aal' = 'aal2'[\\s\\S]*?public\\.is_admin_account\\(\\)/i.test(uuidMigration),
+  'administrator database authorization requires AAL2',
+)
+report(
+  /create table if not exists public\\.admin_invites[\\s\\S]*?claim_admin_invite/i.test(uuidMigration),
+  'unregistered owners can claim one-time invitations only after email verification',
+)
+const toolingAdmins = (
+  readFileSync('supabase/lib/admin-allowlist.mjs', 'utf8').match(/REAL_ADMINS\\s*=\\s*\\[([\\s\\S]*?)\\]/)?.[1] ?? ''
+).match(/'[^']+@[^']+'/g)?.map((e) => e.replace(/'/g, '')).sort() ?? []
 report(
   same(toolingAdmins),
-  'the test tooling REAL_ADMINS matches the database',
-  // Stale here does not merely fail a test: sanitise() rebuilds is_admin_email() from
-  // REAL_ADMINS, so a mismatch deletes a real administrator the next time any probe runs.
+  'the disposable-test tooling knows the three owner invitation addresses',
   `tooling: ${toolingAdmins.join(', ') || '(not found)'} · db: ${dbAdmins.join(', ') || '(not found)'}`,
 )
-
-report(dbAdmins.length === 3, `the allowlist holds exactly 3 administrators`, dbAdmins.join(', '))
+report(dbAdmins.length === 3, 'the legacy owner invitation list contains three addresses', dbAdmins.join(', '))
 
 // ── Earning is profit, and stock comes back ─────────────────────────────────────────
 //
