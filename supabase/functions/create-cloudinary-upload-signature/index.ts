@@ -21,20 +21,17 @@ function hex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+// Cloudinary's documented upload signature is SHA-1(params_to_sign + API_SECRET).
 async function signCloudinaryParams(params: Record<string, string>): Promise<string> {
   const canonical = Object.keys(params)
     .sort()
     .map((key) => `${key}=${params[key]}`)
     .join('&')
   const encoder = new TextEncoder()
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(CLOUDINARY_API_SECRET),
-    { name: 'HMAC', hash: 'SHA-1' },
-    false,
-    ['sign'],
-  )
-  return hex(await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(canonical)))
+  return hex(await crypto.subtle.digest(
+    'SHA-1',
+    encoder.encode(canonical + CLOUDINARY_API_SECRET),
+  ))
 }
 
 Deno.serve(async (request) => {
