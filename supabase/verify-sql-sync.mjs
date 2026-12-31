@@ -575,6 +575,7 @@ const DIRECTLY_CALLED = [
   'public.get_reports',
   'public.create_order',
   'public.validate_return',
+  'public.clear_audit_entries',
 ]
 
 // Functions that are only ever reached from inside another definer function or from a
@@ -596,6 +597,12 @@ const INTERNAL_ONLY = [
   // from a trigger on notifications, so any direct call would be an attempt to read which
   // devices belong to a user whose notifications the caller cannot even write.
   'public.push_notification_to_devices',
+  'public.claim_admin_invite',
+  'public.handle_new_user',
+  'public.sync_profile_on_email_change',
+  'public.enforce_profile_role',
+  'public.sync_profile_on_email_confirmation',
+  'public.custom_access_token_hook',
 ]
 
 // The LAST definition of each function across the migration set, for the same reason the
@@ -695,6 +702,11 @@ for (const fn of INTERNAL_ONLY) {
 // on twenty-four tables evaluate it for role `public`. Revoking it would turn every
 // anonymous read of products or categories into a permission error rather than an empty
 // result, so its openness is load-bearing and is asserted as such.
+const adminAccountBody = latestBodies.get('public.is_admin_account') ?? ''
+report(
+  /auth\\.uid\\(\\)/.test(adminAccountBody) && /admin_allowlist/.test(adminAccountBody),
+  'is_admin_account checks only the authenticated UUID against the private allowlist',
+)
 const isAdminBody = latestBodies.get('public.is_admin') ?? ''
 report(
   /auth\.jwt\(\)->>'aal'\s*=\s*'aal2'/.test(isAdminBody) && /is_admin_account\s*\(/.test(isAdminBody),
