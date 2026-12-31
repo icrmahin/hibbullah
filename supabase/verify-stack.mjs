@@ -13,7 +13,7 @@
  *   HIBBULLAH_SUPABASE_TOKEN=sbp_... node supabase/verify-stack.mjs
  */
 import { randomUUID } from 'node:crypto'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
 import { env, argv } from 'node:process'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -115,7 +115,7 @@ try {
     body: { email: EMAIL, password: PASSWORD },
   })
   const session = JSON.parse(signIn.text)
-  const token = session.access_token
+  let token = session.access_token
   check(Boolean(token), 'signin returns an access token')
   created.userId = session.user?.id
   check(Boolean(created.userId), `user id resolved (${created.userId})`)
@@ -181,6 +181,8 @@ try {
   //    added to both, and revoked in cleanup().
   await grantTestAdmin(EMAIL)
   await promoteProfile(created.userId)
+  const elevatedAdmin = await signInTestAdmin(EMAIL, PASSWORD)
+  token = elevatedAdmin.access_token
   const promoted = JSON.parse(
     (await api(`/rest/v1/profiles?select=role&id=eq.${created.userId}`, { token })).text,
   )[0]
