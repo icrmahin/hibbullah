@@ -925,14 +925,23 @@ for (const [file, label] of [
     'public.sync_profile_on_email_change',
     'public.custom_access_token_hook',
     'public.enforce_profile_role',
+    'public.sync_profile_on_email_confirmation',
+    'public.transition_order_status',
   ]) {
     const body = functionBodies(sql).get(fn)
-    report(
-      Boolean(body) && /is_admin_email\s*\(/.test(body),
-      `${label}: ${fn} delegates its admin decision to is_admin_email`,
-    )
-  }
-}
+    if (label === 'migration') {
+      report(
+        Boolean(body) && /is_admin_email\\s*\\(/.test(body),
+        `${label}: historical ${fn} delegates to the legacy email predicate`,
+      )
+    } else {
+      report(
+        Boolean(body) && !/is_admin_email\\s*\\(/.test(body) &&
+          /(admin_allowlist|is_admin_account|claim_admin_invite)/.test(body),
+        `${label}: ${fn} uses the final UUID-based authorization model`,
+      )
+    }
+  }}
 
 // ── client authorization contains no administrator email list ───────────────────
 for (const file of ['src/providers/AuthProvider.tsx', 'src/components/auth/UnifiedAuth.tsx']) {
