@@ -31,7 +31,7 @@ export default function AdminMfaScreen() {
         return
       }
       const verified = data.totp.find((factor) => factor.status === 'verified')
-      const pending = data.totp.find((factor) => factor.status === 'unverified')
+      const pending = data.all.find((factor) => factor.factor_type === 'totp' && factor.status === 'unverified')
       setFactorId(verified?.id ?? pending?.id ?? null)
       setHasVerifiedFactor(Boolean(verified))
     })
@@ -130,7 +130,7 @@ export default function AdminMfaScreen() {
                 maxLength={6}
                 placeholder="000000"
                 placeholderTextColor={colors.textMuted}
-                style={[styles.codeInput, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[styles.codeInput, { color: colors.text, backgroundColor: colors.backgroundAlt, borderColor: colors.border }]}
               />
               <Button title={busy ? 'Verifying...' : 'Verify and continue'} onPress={verifyCode} loading={busy} disabled={busy || code.length !== 6} fullWidth />
             </>
