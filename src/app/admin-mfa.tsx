@@ -111,7 +111,7 @@ export default function AdminMfaScreen() {
           {secret ? (
             <View style={styles.secretBlock}>
               <Text style={[styles.label, { color: colors.text }]}>Manual setup key</Text>
-              <Text selectable style={[styles.secret, { color: colors.text, backgroundColor: colors.surface }]}>
+              <Text selectable style={[styles.secret, { color: colors.text, backgroundColor: colors.background }]}>
                 {secret}
               </Text>
               <Text style={[styles.body, { color: colors.textMuted }]}>
@@ -146,7 +146,7 @@ export default function AdminMfaScreen() {
 const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
   card: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  title: { fontFamily: fontFamily.soraSemiBold, fontSize: fontSize.title },
+  title: { fontFamily: fontFamily.soraSemiBold, fontSize: fontSize.title2 },
   body: { fontFamily: fontFamily.pjsRegular, fontSize: fontSize.body, lineHeight: fontSize.body * 1.5 },
   label: { fontFamily: fontFamily.pjsSemiBold, fontSize: fontSize.caption },
   secretBlock: { gap: spacing.sm },
