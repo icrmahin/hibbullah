@@ -120,3 +120,26 @@ Audit clarification:
 - The values in the tracked environment/config files were identified by the project owner as dummy values retained for sync. They are not being treated as confirmed leaked production credentials, and no credential rotation is being requested on that basis.
 - The public repository is intentionally remaining public during implementation so repository access continues to work. Make it private after the work is complete if that is the owner's preferred operating model.
 - Static checks have been added but have not yet been executed in a local checkout. Hosted Auth settings and production database state remain unverified.
+
+## Security implementation — code complete, deployment pending
+
+- [x] Native Supabase sessions use Expo SecureStore (Android Keystore / iOS Keychain).
+- [x] One-time migration preserves existing sessions stored in AsyncStorage.
+- [x] Administrator allowlist migrated to immutable `auth.users.id` UUID membership; current owner accounts are seeded from the legacy email predicate.
+- [x] Administrator database authorization requires confirmed email, UUID membership, and JWT assurance level `aal2`.
+- [x] Supabase TOTP enrollment/verification enabled in local config, with an in-app administrator enrollment/challenge screen.
+- [x] Administrator JWT claims are issued only at `aal2`.
+- [x] Cloudinary uploads use authenticated, server-signed SHA-1 upload parameters; product uploads require AAL2 administrator authorization.
+- [x] Signed Cloudinary uploads set `overwrite=false` to reduce replay risk.
+- [x] Cloudinary deletion uses the same AAL2 server-side admin authorization.
+- [x] Removed client-side administrator email allowlists and unsigned upload preset configuration.
+- [x] Replaced the old Cloudinary verifier that contained embedded API credentials with a signed-upload verifier that reads credentials from environment variables / Edge Function secrets.
+- [x] Added CodeQL, Gitleaks, npm audit, dependency review, and weekly Dependabot workflows.
+- [x] Updated administrator integration helpers to grant disposable test users by UUID and establish AAL2 test sessions.
+- [ ] Deploy the new `create-cloudinary-upload-signature` Edge Function and updated `delete-cloudinary-asset` function.
+- [ ] Apply `20261230010000_require_verified_admin_email.sql` to hosted Supabase.
+- [ ] Confirm hosted Auth email verification and TOTP enrollment/verification settings.
+- [ ] Verify owner UUIDs were seeded correctly before enabling the AAL2 gate.
+- [ ] Run the full hosted integration suite after deployment and confirm all existing owner accounts can complete MFA.
+
+Do not treat hosted security as active until the migration and both Edge Functions are deployed. The repository changes alone do not change the hosted database or Edge Function runtime.
