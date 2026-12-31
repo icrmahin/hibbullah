@@ -22,7 +22,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { env, argv } from 'node:process'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
 const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`
@@ -230,6 +230,8 @@ try {
 
   await grantTestAdmin(EMAIL)
   await promoteProfile(created.userId)
+  const elevatedAdmin = await signInTestAdmin(EMAIL, PASSWORD)
+  token = elevatedAdmin.access_token
   const role = JSON.parse((await api(`/rest/v1/profiles?select=role&id=eq.${created.userId}`, { token })).text)[0]
   check(role?.role === 'admin', `customer promoted to admin for this test (role=${role?.role})`)
 
