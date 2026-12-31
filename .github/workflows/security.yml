@@ -40,7 +40,10 @@ jobs:
             git commit -m 'chore(deps): apply non-breaking security updates [skip ci]'
             git push origin HEAD:${GITHUB_REF_NAME}
           fi
-      - run: npm audit --audit-level=high
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit full dependency tree
+        run: npm audit --audit-level=high
 
   codeql:
     name: CodeQL
