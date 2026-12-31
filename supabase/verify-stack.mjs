@@ -13,7 +13,7 @@
  *   HIBBULLAH_SUPABASE_TOKEN=sbp_... node supabase/verify-stack.mjs
  */
 import { randomUUID } from 'node:crypto'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin, confirmTestUser } from './lib/admin-allowlist.mjs'
 import { env, argv } from 'node:process'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -108,6 +108,7 @@ try {
     body: { email: EMAIL, password: PASSWORD },
   })
   check(signUp.status === 200 || signUp.status === 201, `signup via public auth API (HTTP ${signUp.status})`)
+  await confirmTestUser(EMAIL)
 
   // Sign in to get a real access token for the admin-scoped calls.
   const signIn = await api('/auth/v1/token?grant_type=password', {
