@@ -193,7 +193,7 @@ export default function AdminProductDetailScreen() {
             <Text style={[styles.price, { color: colors.text }]}>{formatCurrency(product.price)}</Text>
             {hasValidDiscount(product.price, product.originalPrice, product.discountPercent) ? (
               <Text style={[styles.original, { color: colors.textMuted }]}>
-                {formatCurrency(product.originalPrice)}
+                {formatCurrency(product.originalPrice ?? product.price)}
               </Text>
             ) : null}
             {hasValidDiscount(product.price, product.originalPrice, product.discountPercent) ? (
