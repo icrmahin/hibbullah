@@ -20,9 +20,9 @@ It is Android-first (EAS production APK, arm64-v8a only), supports light/dark th
 responsive phone/tablet/desktop layouts, and delivers JavaScript changes over the air with
 Expo Updates.
 
-> **Status:** the schema is applied and verified against the hosted Supabase project;
-> the app is buildable and shippable. See [Roadmap](#roadmap-and-planned-work) for the
-> remaining owner actions and planned features.
+ > **Status:** existing production workflows remain in place. Security hardening is implemented
+> on `feat/operations-and-reliability`; its new hosted migration and Edge Functions still require
+> deployment before the stronger admin/MFA and signed-upload protections are active in production.
 
 ---
 
@@ -712,7 +712,7 @@ accounts by email. Use them instead of hand-deleting production rows.
 | `verify:advertisements`   | Advertisement lifecycle                                                                                     |
 | `verify:lifecycle`        | Order/inventory lifecycle and restock                                                                       |
 | `verify:notifications`    | Notification triggers/realtime shape                                                                        |
-| `verify:edge`             | Cloudinary delete Edge Function contract                                                                    |
+| `verify:edge`             | Signed Cloudinary upload and authenticated asset deletion                                                                    |
 | `verify:avatar`           | Avatar upload/delete flow                                                                                   |
 | `verify:admin-areas`      | Admin route access areas                                                                                    |
 | `verify:profit-restock`   | Profit math + return restock                                                                                |
