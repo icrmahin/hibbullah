@@ -28,6 +28,8 @@ export interface AuthState {
   user: User | null;
   session: AuthSession | null;
   isAdmin: boolean;
+  /** True for an allowlisted admin whose current Supabase session has not reached AAL2. */
+  requiresAdminMfa: boolean;
   loading: boolean;
   /** True when the signed-in account is blocked. Sessions are refused while set. */
   isBlocked: boolean;
