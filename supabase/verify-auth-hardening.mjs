@@ -26,7 +26,7 @@ const checks = [
   ['existing AsyncStorage sessions are migrated', /AsyncStorage\.getItem\(key\)[\s\S]*?AsyncStorage\.removeItem\(key\)/.test(storage)],
   ['administrator MFA enrollment and challenge UI exists', /auth\.mfa\.enroll[\s\S]*?auth\.mfa\.challenge[\s\S]*?auth\.mfa\.verify/.test(mfaScreen)],
   ['client uploads request a signed server authorization', /create-cloudinary-upload-signature/.test(uploadClient) && /form\.append\('signature'/.test(uploadClient)],
-  ['signed upload endpoint validates admin access and signs with HMAC', /userClient\.rpc\('is_admin'\)/.test(uploadEdge) && /HMAC.*SHA-1/.test(uploadEdge)],
+  ['signed upload endpoint validates admin access and signs with Cloudinary SHA-1', /userClient\.rpc\('is_admin'\)/.test(uploadEdge) && /crypto\.subtle\.digest\([\s\S]*?'SHA-1'[\s\S]*?CLOUDINARY_API_SECRET/.test(uploadEdge)],
   ['Cloudinary deletion uses canonical AAL2 admin RPC', /userClient\.rpc\('is_admin'\)/.test(edge)],
   ['Cloudinary deletion no longer trusts profiles.role', !/profile\?\.role\s*!==\s*'admin'/.test(edge)],
 ]
