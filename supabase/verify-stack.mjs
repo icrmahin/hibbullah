@@ -335,6 +335,7 @@ try {
   // that a 401 comes back.
   const outsiderEmail = `e2e-outsider-${stamp}@hibbullah.test`
   await api('/auth/v1/signup', { method: 'POST', body: { email: outsiderEmail, password: PASSWORD } })
+  await confirmTestUser(outsiderEmail)
   const outsider = JSON.parse(
     (await api('/auth/v1/token?grant_type=password', {
       method: 'POST',
