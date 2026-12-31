@@ -18,7 +18,7 @@
  *   set -a && . ./.env && set +a && node supabase/verify-allowlist-live.mjs
  */
 import { env } from 'node:process'
-import { REAL_ADMINS, OWNER_FUNCTION, DERIVED_FUNCTIONS, findHardcodedAllowlists, sanitise, grantTestAdmin, revokeTestAdmin } from './lib/admin-allowlist.mjs'
+import { REAL_ADMINS, DERIVED_FUNCTIONS, findHardcodedAllowlists, sanitise, grantTestAdmin, revokeTestAdmin } from './lib/admin-allowlist.mjs'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
 const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`
@@ -79,11 +79,11 @@ try {
   const offenders = await findHardcodedAllowlists()
   report(
     offenders.length === 0,
-    `no function other than ${OWNER_FUNCTION}() hard-codes an address`,
+    'no authorization function hard-codes an email address',
     offenders.length ? offenders.map((o) => `${o.function}: ${o.emails.join(', ')}`).join('; ') : `${DERIVED_FUNCTIONS.length} delegating functions checked`,
   )
 
-  // ── the list is exactly the two real admins, and no leftovers ────────────────────
+  // ── the allowlist contains the existing owner UUIDs and no disposable test UUIDs, and no leftovers ────────────────────
   const removed = await sanitise()
   report(removed.length === 0, `the live list is already exactly the two real admins`, removed.length ? `removed: ${removed.join(', ')}` : REAL_ADMINS.join(', '))
 
