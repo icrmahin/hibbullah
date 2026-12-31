@@ -75,7 +75,10 @@ const secureSessionStorage = {
       await AsyncStorage.removeItem(key)
       return legacy
     }
-    if (!stored.startsWith(CHUNK_MARKER)) return stored
+    if (!stored.startsWith(CHUNK_MARKER)) {
+      await AsyncStorage.removeItem(key)
+      return stored
+    }
 
     const count = Number(stored.slice(CHUNK_MARKER.length))
     if (!Number.isInteger(count) || count < 1 || count > 20) return null
@@ -85,6 +88,7 @@ const secureSessionStorage = {
       ),
     )
     if (chunks.some((chunk) => chunk === null)) return null
+    await AsyncStorage.removeItem(key)
     return (chunks as string[]).join('')
   },
 
@@ -116,6 +120,7 @@ const secureSessionStorage = {
         ),
       )
     }
+    await AsyncStorage.removeItem(key)
   },
 
   async removeItem(key: string): Promise<void> {
