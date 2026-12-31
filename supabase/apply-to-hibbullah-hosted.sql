@@ -10319,3 +10319,220 @@ update public.profiles p
 -- able to enumerate which arbitrary email addresses are allowlisted.
 revoke all on function public.is_admin_email(text) from public, anon, authenticated;
 grant execute on function public.is_admin_email(text) to service_role;
+
+
+-- Upgrade the allowlist from mutable email addresses to immutable Supabase Auth UUIDs.
+-- Existing owner accounts are seeded once; future admins must be explicitly inserted
+-- by a trusted database administrator. No client role can read or mutate this table.
+create table if not exists public.admin_allowlist (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+revoke all on table public.admin_allowlist from public, anon, authenticated;
+grant all on table public.admin_allowlist to service_role;
+
+insert into public.admin_allowlist (user_id)
+select u.id
+from auth.users u
+where public.is_admin_email(u.email)
+on conflict (user_id) do nothing;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+  select exists (
+    select 1
+    from auth.users u
+    join public.admin_allowlist a on a.user_id = u.id
+    where u.id = auth.uid()
+      and u.email_confirmed_at is not null
+  )
+$fn$;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+  v_phone text;
+begin
+  if exists (select 1 from public.admin_allowlist a where a.user_id = new.id)
+     and new.email_confirmed_at is not null then
+    v_role := 'admin';
+  end if;
+  v_phone := nullif(coalesce(new.raw_user_meta_data->>'phone', ''), '');
+  insert into public.profiles (id, name, email, phone, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+          new.email, v_phone, v_role)
+  on conflict (id) do update set
+    email = excluded.email,
+    role = excluded.role,
+    name = coalesce(public.profiles.name, excluded.name),
+    phone = coalesce(public.profiles.phone, excluded.phone),
+    updated_at = now();
+  return new;
+end;
+$fn$;
+
+create or replace function public.sync_profile_on_email_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+begin
+  if new.email_confirmed_at is not null
+     and exists (select 1 from public.admin_allowlist a where a.user_id = new.id) then
+    v_role := 'admin';
+  end if;
+  update public.profiles
+     set email = new.email, role = v_role, updated_at = now()
+   where id = new.id;
+  return new;
+end;
+$fn$;
+
+create or replace function public.custom_access_token_hook(event jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+  v_user_id uuid;
+begin
+  v_user_id := (event->>'user_id')::uuid;
+  if exists (
+    select 1 from auth.users u
+    join public.admin_allowlist a on a.user_id = u.id
+    where u.id = v_user_id and u.email_confirmed_at is not null
+  ) then
+    v_role := 'admin';
+  end if;
+  event := jsonb_set(event, '{claims,app_role}', to_jsonb(v_role));
+  event := jsonb_set(event, '{claims,is_admin}', to_jsonb(v_role = 'admin'));
+  return event;
+exception when others then
+  return event;
+end;
+$fn$;
+
+create or replace function public.enforce_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_allowed_role text := 'customer';
+  v_confirmed_at timestamptz;
+begin
+  select u.email_confirmed_at into v_confirmed_at
+  from auth.users u where u.id = new.id;
+  if v_confirmed_at is not null
+     and exists (select 1 from public.admin_allowlist a where a.user_id = new.id) then
+    v_allowed_role := 'admin';
+  end if;
+  new.role := v_allowed_role;
+  new.updated_at := now();
+  return new;
+end;
+$fn$;
+
+create or replace function public.sync_profile_on_email_confirmation()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_role text := 'customer';
+begin
+  if new.email_confirmed_at is not null
+     and exists (select 1 from public.admin_allowlist a where a.user_id = new.id) then
+    v_role := 'admin';
+  end if;
+  if new.email_confirmed_at is distinct from old.email_confirmed_at
+     or new.email is distinct from old.email then
+    update public.profiles set email = new.email, role = v_role, updated_at = now()
+    where id = new.id;
+  end if;
+  return new;
+end;
+$fn$;
+
+create or replace function public.transition_order_status(p_order_id uuid, p_new_status text, p_admin_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+declare
+  v_current_status text;
+  v_allowed boolean := false;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can change order status';
+  end if;
+  if p_admin_id is distinct from auth.uid() then
+    raise exception 'Admin ID must match authenticated user';
+  end if;
+  if not exists (
+    select 1 from public.admin_allowlist a
+    join auth.users u on u.id = a.user_id
+    where a.user_id = p_admin_id and u.email_confirmed_at is not null
+  ) then
+    raise exception 'Only allowlisted admins can change order status';
+  end if;
+  select status into v_current_status from public.orders where id = p_order_id;
+  if not found then raise exception 'Order not found'; end if;
+  v_allowed := (
+    (v_current_status = 'PENDING' and p_new_status in ('CONFIRMED', 'CANCELLED')) or
+    (v_current_status = 'CONFIRMED' and p_new_status in ('PROCESSING', 'CANCELLED')) or
+    (v_current_status = 'PROCESSING' and p_new_status in ('OUT_FOR_DELIVERY', 'CANCELLED')) or
+    (v_current_status = 'OUT_FOR_DELIVERY' and p_new_status in ('DELIVERED')) or
+    (v_current_status = 'DELIVERED' and p_new_status in ('RETURNED'))
+  );
+  if not v_allowed then
+    raise exception 'Invalid status transition from % to %', v_current_status, p_new_status;
+  end if;
+  update public.orders
+     set status = p_new_status,
+         updated_at = now(),
+         timeline = coalesce(timeline, '[]'::jsonb) || jsonb_build_array(
+           jsonb_build_object('label', 'STATUS_CHANGED', 'time', now()::text,
+                              'note', v_current_status || ' → ' || p_new_status)
+         )
+   where id = p_order_id;
+  return true;
+end;
+$fn$;
+
+-- Existing profiles are reconciled against UUID membership, never their mutable role.
+update public.profiles p
+   set role = case
+     when u.email_confirmed_at is not null
+      and exists (select 1 from public.admin_allowlist a where a.user_id = u.id)
+     then 'admin' else 'customer' end,
+       updated_at = now()
+  from auth.users u
+ where u.id = p.id
+   and p.role is distinct from case
+     when u.email_confirmed_at is not null
+      and exists (select 1 from public.admin_allowlist a where a.user_id = u.id)
+     then 'admin' else 'customer' end;
+
+-- Keep the email predicate private for migration compatibility only; authorization
+-- decisions now use admin_allowlist.user_id.
+revoke all on function public.is_admin_email(text) from public, anon, authenticated;
+grant execute on function public.is_admin_email(text) to service_role;
