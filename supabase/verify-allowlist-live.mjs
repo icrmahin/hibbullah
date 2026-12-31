@@ -62,10 +62,8 @@ async function api(path, { method = 'GET', token, body } = {}) {
  * rejected with `user_already_exists`, which looks like a different failure entirely.
  */
 async function signIn(who) {
-  const inRes = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: who.email, password: who.password } })
-  const json = JSON.parse(inRes.text)
-  if (!json.access_token) throw new Error(`sign-in: ${inRes.text.slice(0, 250)}`)
-  return { ...who, id: json.user.id, token: json.access_token }
+  const session = await signInTestAdmin(who.email, who.password)
+  return { ...who, id: session.user.id, token: session.access_token }
 }
 
 async function signUp(who) {
