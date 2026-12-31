@@ -10713,3 +10713,15 @@ end;
 $fn$;
 revoke all on function public.clear_audit_entries() from public, anon;
 grant execute on function public.clear_audit_entries() to authenticated, service_role;
+
+
+
+
+-- Internal trigger functions are not client RPCs. Remove their default PUBLIC EXECUTE
+-- grants; Supabase Auth alone may invoke the custom access-token hook.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.sync_profile_on_email_change() from public, anon, authenticated;
+revoke all on function public.enforce_profile_role() from public, anon, authenticated;
+revoke all on function public.sync_profile_on_email_confirmation() from public, anon, authenticated;
+revoke all on function public.custom_access_token_hook(jsonb) from public, anon, authenticated;
+grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
