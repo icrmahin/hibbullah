@@ -150,8 +150,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const profileRole = profile?.role ?? null
       // Admin identity is server-authoritative. Privileged RPC/RLS access separately requires AAL2.
       const adminAccount = await checkIsAdminAccountRpc()
-      const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      const mfaVerified = assurance?.currentLevel === 'aal2'
+      let mfaVerified = false
+      try {
+        const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        mfaVerified = assurance?.currentLevel === 'aal2'
+      } catch {
+        // MFA status failures must never grant administrator access.
+      }
       setRequiresAdminMfa(adminAccount && !mfaVerified)
       const displayRole: 'customer' | 'admin' = adminAccount ? 'admin' : 'customer'
       if (profileRole === 'admin' && !adminAccount) {
