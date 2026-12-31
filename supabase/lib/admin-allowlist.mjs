@@ -138,14 +138,22 @@ export async function sanitise() {
     `select id, email from auth.users where lower(email) in (${emailList})`,
   ))
   if (!expected.length) throw new Error('No existing owner Auth accounts found; refusing to modify the admin allowlist.')
-  const ids = expected.map((row) => `'${row.id}'`).join(', ')
-  const current = JSON.parse(await query(
-    `select a.user_id, u.email from public.admin_allowlist a left join auth.users u on u.id = a.user_id`,
+
+  // Only disposable test identities are removed. Preserve any legitimate UUID admin
+  // that an owner added through the database, even if it is not in REAL_ADMINS.
+  const stray = JSON.parse(await query(
+    `select a.user_id, u.email from public.admin_allowlist a
+     join auth.users u on u.id = a.user_id
+     where lower(u.email) like '%@hibbullah.test'`,
   ))
-  const stray = current.filter((row) => !expected.some((owner) => owner.id === row.user_id))
-  await query(`delete from public.admin_allowlist where user_id not in (${ids})`)
   await query(
-    `insert into public.admin_allowlist (user_id) select id from auth.users where lower(email) in (${emailList}) on conflict (user_id) do nothing`,
+    `delete from public.admin_allowlist a using auth.users u
+     where a.user_id = u.id and lower(u.email) like '%@hibbullah.test'`,
+  )
+  await query(
+    `insert into public.admin_allowlist (user_id)
+     select id from auth.users where lower(email) in (${emailList})
+     on conflict (user_id) do nothing`,
   )
   const offenders = await findHardcodedAllowlists()
   if (offenders.length) {
