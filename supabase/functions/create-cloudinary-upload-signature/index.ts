@@ -84,7 +84,7 @@ Deno.serve(async (request) => {
     return json({ error: 'invalid_scope' }, 400)
   }
 
-  const params = { folder, public_id: publicId, timestamp }
+  const params = { folder, overwrite: 'false', public_id: publicId, timestamp }
   const signature = await signCloudinaryParams(params)
   return json({
     cloudName: CLOUDINARY_CLOUD_NAME,
