@@ -7,9 +7,10 @@ const uploadEdge = readFileSync('supabase/functions/create-cloudinary-upload-sig
 const storage = readFileSync('src/lib/supabase.ts', 'utf8')
 const uploadClient = readFileSync('src/services/storage.ts', 'utf8')
 const mfaScreen = readFileSync('src/app/admin-mfa.tsx', 'utf8')
+const signup = readFileSync('src/components/auth/UnifiedAuth.tsx', 'utf8')
 
 const checks = [
-  ['client has no email-based admin fallback', !/isEmailAllowlisted|ADMIN_EMAILS/.test(auth)],
+  ['client has no email-based admin fallback', !/isEmailAllowlisted|ADMIN_EMAILS/.test(auth) && !/ADMIN_EMAILS|isAdminEmail/.test(signup)],
   ['session hydration identifies administrators through the UUID RPC', /checkIsAdminAccountRpc/.test(auth) && /setRequiresAdminMfa\(adminAccount && !mfaVerified\)/.test(auth)],
   ['password login uses the server-side UUID allowlist', /rpc\('is_admin_account'\)/.test(auth)],
   ['admin allowlist uses immutable Auth UUIDs', /create table if not exists public\.admin_allowlist[\s\S]*?user_id uuid primary key references auth\.users\(id\)/i.test(migration)],
