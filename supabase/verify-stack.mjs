@@ -109,6 +109,7 @@ try {
   })
   check(signUp.status === 200 || signUp.status === 201, `signup via public auth API (HTTP ${signUp.status})`)
   await confirmTestUser(EMAIL)
+  await confirmTestUser(EMAIL)
 
   // Sign in to get a real access token for the admin-scoped calls.
   const signIn = await api('/auth/v1/token?grant_type=password', {
