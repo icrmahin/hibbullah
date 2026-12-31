@@ -28,7 +28,7 @@
  * status code.
  */
 import { env } from 'node:process'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
 
 const REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
 const URL = `https://${REF}.supabase.co`
@@ -76,9 +76,8 @@ async function api(path, { method = 'GET', token, body, prefer } = {}) {
 const rpc = (name, token, args) => api(`/rest/v1/rpc/${name}`, { method: 'POST', token, body: args })
 
 const signIn = async (email, password) => {
-  const r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } })
-  if (!r.json?.access_token) throw new Error(`sign-in ${email}: ${r.text.slice(0, 250)}`)
-  return { id: r.json.user.id, token: r.json.access_token, email }
+  const session = await signInTestAdmin(email, password)
+  return { id: session.user.id, token: session.access_token, email }
 }
 const signUp = async (email, password) => {
   const up = await api('/auth/v1/signup', { method: 'POST', body: { email, password } })
