@@ -22,7 +22,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { env, argv } from 'node:process'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin, confirmTestUser } from './lib/admin-allowlist.mjs'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
 const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`
@@ -193,6 +193,7 @@ async function myNotifications(token, userId) {
 
 async function signUp(email) {
   await api('/auth/v1/signup', { method: 'POST', body: { email, password: PASSWORD } })
+  await confirmTestUser(email)
   const res = await api('/auth/v1/token?grant_type=password', {
     method: 'POST',
     body: { email, password: PASSWORD },
