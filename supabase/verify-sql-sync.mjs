@@ -697,7 +697,7 @@ for (const fn of INTERNAL_ONLY) {
 // result, so its openness is load-bearing and is asserted as such.
 const isAdminBody = latestBodies.get('public.is_admin') ?? ''
 report(
-  /auth\.users/.test(isAdminBody) && /is_admin_email/.test(isAdminBody),
+  /auth\.jwt\(\)->>'aal'\s*=\s*'aal2'/.test(isAdminBody) && /is_admin_account\s*\(/.test(isAdminBody),
   'is_admin requires AAL2 and delegates account identity to the UUID allowlist',
 )
 // is_admin() IS revoked from PUBLIC, in three historical migrations and deliberately: RLS
@@ -927,11 +927,11 @@ for (const file of ['src/providers/AuthProvider.tsx', 'src/components/auth/Unifi
   const source = readFileSync(file, 'utf8')
   report(
     !/ADMIN_EMAILS|isAdminEmail|isEmailAllowlisted/.test(source),
-    \`\${file} contains no client-side administrator email allowlist\`,
+    `${file} contains no client-side administrator email allowlist`,
   )
 }
 
-const uuidMigration = readFileSync(\`\${MIGRATIONS_DIR}/20261230010000_require_verified_admin_email.sql\`, 'utf8')
+const uuidMigration = readFileSync(`${MIGRATIONS_DIR}/20261230010000_require_verified_admin_email.sql`, 'utf8')
 report(
   /create table if not exists public\.admin_allowlist[\s\S]*?user_id uuid primary key references auth\.users\(id\)/i.test(uuidMigration),
   'administrator authorization uses immutable Auth UUIDs',
@@ -950,7 +950,7 @@ const toolingAdmins = (
 report(
   same(toolingAdmins),
   'the disposable-test tooling knows the three owner invitation addresses',
-  \`tooling: \${toolingAdmins.join(', ') || '(not found)'} · db: \${dbAdmins.join(', ') || '(not found)'}\`,
+  `tooling: ${toolingAdmins.join(', ') || '(not found)'} · db: ${dbAdmins.join(', ') || '(not found)'}`,
 )
 report(dbAdmins.length === 3, 'the legacy owner invitation list contains three addresses', dbAdmins.join(', '))
 
