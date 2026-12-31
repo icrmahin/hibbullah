@@ -28,7 +28,7 @@
  * status code.
  */
 import { env } from 'node:process'
-import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin, confirmTestUser } from './lib/admin-allowlist.mjs'
 
 const REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
 const URL = `https://${REF}.supabase.co`
@@ -82,6 +82,7 @@ const signIn = async (email, password) => {
 const signUp = async (email, password) => {
   const up = await api('/auth/v1/signup', { method: 'POST', body: { email, password } })
   if (up.status !== 200) throw new Error(`signup ${email}: ${up.text.slice(0, 250)}`)
+  await confirmTestUser(email)
   return signIn(email, password)
 }
 
