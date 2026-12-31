@@ -21,7 +21,7 @@ Core domain areas:
 - **Reports** — `get_reports` (revenue, delivered orders, low stock, out of stock, expiring soon, inventory value), `get_admin_low_stock`, `get_customers_with_stats`
 - **Notifications** — per-user caps (50 notifications, 20 audit entries), mark-read, clear
 - **Ads / categories / advertisements** — CRUD with admin allowlist, date windows, sort order
-- **Uploads** — Cloudinary unsigned avatar uploads, private asset delete via edge function
+- **Uploads** — authenticated signed Cloudinary uploads; AAL2 admin product uploads and owner-scoped avatar uploads/deletion
 
 ---
 
@@ -187,3 +187,13 @@ node supabase/clean-test-data.mjs
 node supabase/apply-new-migrations.mjs
 # then: NOTIFY pgrst, 'reload schema'
 ```
+
+## Security hardening (feature branch)
+
+- Native Supabase sessions use Expo SecureStore with a one-time AsyncStorage migration.
+- Admin identity is UUID-based; verified one-time owner invitations are claimed only after email confirmation.
+- All admin RLS/RPC authorization requires AAL2 TOTP; the app includes an enrollment/challenge screen.
+- Cloudinary uploads are server-signed, non-overwriting, and scoped to the authenticated owner or AAL2 admin.
+- Audit-log clearing is now AAL2-gated; legacy delivery-cycle and audit policies use the same admin predicate.
+- CodeQL, Gitleaks, npm audit, dependency review, and Dependabot automation are configured.
+- Hosted deployment is still pending: apply the security migration, enable hosted Auth confirmation/TOTP, and deploy both Cloudinary Edge Functions.
