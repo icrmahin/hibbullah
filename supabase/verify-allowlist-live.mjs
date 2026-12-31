@@ -69,6 +69,7 @@ async function signIn(who) {
 async function signUp(who) {
   const up = await api('/auth/v1/signup', { method: 'POST', body: { email: who.email, password: who.password } })
   if (up.status !== 200) throw new Error(`signup: ${up.text.slice(0, 250)}`)
+  await confirmTestUser(who.email)
   return signIn(who)
 }
 
