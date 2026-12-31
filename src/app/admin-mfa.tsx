@@ -96,7 +96,7 @@ export default function AdminMfaScreen() {
   }
 
   return (
-    <Screen header={<ScreenHeader title="Secure administrator access" />}>
+    <Screen header={<ScreenHeader title="Secure administrator access" onBack={() => router.back()} />}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: colors.backgroundAlt }]}>
           <Text style={[styles.title, { color: colors.text }]}>Two-factor authentication</Text>
