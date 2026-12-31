@@ -29,7 +29,7 @@
  * Usage:
  *   set -a && . ./.env && set +a && node supabase/verify-advertisements.mjs
  */
-import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin, confirmTestUser } from './lib/admin-allowlist.mjs'
 import { env } from 'node:process'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -117,6 +117,7 @@ async function signUp(who) {
     body: { email: who.email, password: who.password },
   })
   if (up.status !== 200) throw new Error(`signup ${who.email}: ${up.text.slice(0, 250)}`)
+  await confirmTestUser(who.email)
   return signIn(who)
 }
 
