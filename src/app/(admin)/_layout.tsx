@@ -7,7 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 export default function AdminLayout() {
   const { isMobile } = useResponsive();
-  const { session, isAdmin, loading } = useAuth();
+  const { session, isAdmin, requiresAdminMfa, loading } = useAuth();
 
   if (loading) {
     return (
@@ -19,6 +19,10 @@ export default function AdminLayout() {
 
   if (!session) {
     return <Redirect href="/(auth)/welcome" />;
+  }
+
+  if (requiresAdminMfa) {
+    return <Redirect href="/admin-mfa" />;
   }
 
   if (!isAdmin) {
