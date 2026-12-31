@@ -211,7 +211,6 @@ async function uploadToCloudinary(params: {
   scope: 'product' | 'avatar'
   productId?: string
   slot?: 'primary' | 'secondary'
-  userId?: string
   width: number
   quality: number
 }): Promise<string> {
@@ -308,7 +307,7 @@ export async function uploadProductImage(
  * `avatars/<userId>`; every later upload overwrites that same asset, so a user
  * never accumulates orphaned avatars.
  */
-export async function uploadAvatarImage(localUri: string, userId: string): Promise<string> {
+export async function uploadAvatarImage(localUri: string, _userId: string): Promise<string> {
   const url = await uploadToCloudinary({
     localUri,
     scope: 'avatar',
