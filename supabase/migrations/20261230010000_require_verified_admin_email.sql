@@ -441,8 +441,8 @@ $fn$;
 
 revoke all on function public.is_admin_account() from public, anon;
 grant execute on function public.is_admin_account() to authenticated, service_role;
-revoke all on function public.is_admin() from public, anon;
-grant execute on function public.is_admin() to authenticated, service_role;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
 
 
 -- Email addresses are used only as one-time invitations for known owners who have
