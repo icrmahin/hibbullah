@@ -126,6 +126,7 @@ Audit clarification:
 - [x] Native Supabase sessions use Expo SecureStore (Android Keystore / iOS Keychain).
 - [x] One-time migration preserves existing sessions stored in AsyncStorage.
 - [x] Administrator allowlist migrated to immutable `auth.users.id` UUID membership; current owner accounts are seeded from the legacy email predicate.
+- [x] Added one-time verified-email invitations so a known owner who has not created an Auth account can claim their UUID entry after confirming ownership; authorization is UUID-based after claim.
 - [x] Administrator database authorization requires confirmed email, UUID membership, and JWT assurance level `aal2`.
 - [x] Supabase TOTP enrollment/verification enabled in local config, with an in-app administrator enrollment/challenge screen.
 - [x] Administrator JWT claims are issued only at `aal2`.
