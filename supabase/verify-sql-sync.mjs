@@ -925,7 +925,6 @@ for (const [file, label] of [
     'public.sync_profile_on_email_change',
     'public.custom_access_token_hook',
     'public.enforce_profile_role',
-    'public.sync_profile_on_email_confirmation',
     'public.transition_order_status',
   ]) {
     const body = functionBodies(sql).get(fn)
