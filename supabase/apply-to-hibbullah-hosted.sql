@@ -10679,3 +10679,37 @@ begin
   return new;
 end;
 $fn$;
+
+
+
+
+-- Close legacy policies that still trusted the Postgres role claim instead of the
+-- verified AAL2 administrator predicate.
+drop policy if exists "Admins can view all delivery cycle items" on public.delivery_cycle_items;
+create policy "Admins can view all delivery cycle items"
+  on public.delivery_cycle_items for select
+  using (public.is_admin());
+
+drop policy if exists "Admins can delete audit entries" on public.audit_entries;
+create policy "Admins can delete audit entries"
+  on public.audit_entries for delete
+  using (public.is_admin());
+
+-- The original SECURITY DEFINER RPC was executable by anon and authenticated and
+-- deleted the entire audit log without checking the caller. Require AAL2 admin access.
+create or replace function public.clear_audit_entries()
+returns void
+language plpgsql
+security definer
+set search_path = 'public', 'auth', 'pg_catalog'
+as $fn$
+begin
+  if not public.is_admin() then
+    raise exception 'Only verified administrators can clear audit entries'
+      using errcode = '42501';
+  end if;
+  delete from public.audit_entries;
+end;
+$fn$;
+revoke all on function public.clear_audit_entries() from public, anon;
+grant execute on function public.clear_audit_entries() to authenticated, service_role;
