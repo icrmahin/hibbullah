@@ -12,7 +12,7 @@
  * a resolvable name. The rest are trigger-written with a null actor_id, which must render
  * as "System" rather than an empty line.
  */
-import { grantTestAdmin, revokeTestAdmin, promoteProfile } from './lib/admin-allowlist.mjs'
+import { grantTestAdmin, revokeTestAdmin, promoteProfile, signInTestAdmin } from './lib/admin-allowlist.mjs'
 import { env } from 'node:process'
 
 const PROJECT_REF = env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -61,11 +61,10 @@ let userId = null
 try {
   const up = await api('/auth/v1/signup', { method: 'POST', body: { email: EMAIL, password: PASSWORD } })
   if (up.status !== 200) throw new Error(`signup: ${up.text.slice(0, 200)}`)
-  await grantTestAdmin(EMAIL)
-  const inRes = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: EMAIL, password: PASSWORD } })
-  const token = JSON.parse(inRes.text).access_token
-  if (!token) throw new Error(`sign-in: ${inRes.text.slice(0, 200)}`)
-  userId = JSON.parse(inRes.text).user.id
+  userId = await grantTestAdmin(EMAIL)
+  const elevatedAdmin = await signInTestAdmin(EMAIL, PASSWORD)
+  const token = elevatedAdmin.access_token
+  if (!token) throw new Error('TOTP verification did not return an AAL2 access token.')
   await promoteProfile(userId)
   check(true, `signed in as an admin (${userId.slice(0, 8)})`)
 
