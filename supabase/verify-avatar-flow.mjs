@@ -3,6 +3,7 @@
  * Uses Edge Function credentials only; no Cloudinary API secret is stored in this test.
  */
 import { createHash } from 'node:crypto'
+import { deflateSync } from 'node:zlib'
 import { confirmTestUser } from './lib/admin-allowlist.mjs'
 
 const REF = process.env.HIBBULLAH_SUPABASE_PROJECT_REF || 'xkvjhvwrzfczymbgapip'
@@ -58,7 +59,7 @@ async function management(sql) {
 function solidPng(red, green, blue) {
   // A minimal one-pixel PNG, encoded through a small, deterministic raw image buffer.
   const raw = Buffer.from([0, red, green, blue])
-  const zlib = awaitImportDeflate(raw)
+  const zlib = deflateSync(raw)
   const chunk = (type, data) => {
     const name = Buffer.from(type)
     const length = Buffer.alloc(4); length.writeUInt32BE(data.length)
@@ -81,11 +82,6 @@ function solidPng(red, green, blue) {
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
-function awaitImportDeflate(raw) {
-  return requireDeflate(raw)
-}
-import { deflateSync as requireDeflate } from 'node:zlib'
-
 async function signIn(email, userPassword) {
   const signup = await api('/auth/v1/signup', { method: 'POST', body: { email, password: userPassword } })
   if (![200, 201].includes(signup.status)) throw new Error(`signup failed: ${signup.status} ${signup.text.slice(0, 180)}`)
