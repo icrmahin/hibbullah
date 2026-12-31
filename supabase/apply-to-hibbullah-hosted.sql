@@ -10725,3 +10725,113 @@ revoke all on function public.enforce_profile_role() from public, anon, authenti
 revoke all on function public.sync_profile_on_email_confirmation() from public, anon, authenticated;
 revoke all on function public.custom_access_token_hook(jsonb) from public, anon, authenticated;
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
+
+
+-- Carry forward the order-integrity guarded status transition while replacing email checks with UUID membership.
+create or replace function public.transition_order_status(
+  p_order_id uuid,
+  p_new_status text,
+  p_admin_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to 'public', 'auth', 'pg_catalog'
+as $$
+declare
+  v_current_status text;
+  v_allowed boolean := false;
+  v_line record;
+  v_note text := '';
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can change order status';
+  end if;
+
+  if p_admin_id is distinct from auth.uid() then
+    raise exception 'Admin ID must match authenticated user';
+  end if;
+
+  if not exists (
+    select 1
+    from auth.users u
+    join public.admin_allowlist a on a.user_id = u.id
+    where u.id = p_admin_id
+      and u.email_confirmed_at is not null
+  ) then
+    raise exception 'Only allowlisted admins can change order status';
+  end if;
+
+  -- Lock before reading status. A concurrent transition waits, then validates
+  -- against the newly committed state instead of the stale previous state.
+  select status
+  into v_current_status
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order not found';
+  end if;
+
+  v_allowed := (
+       (v_current_status = 'PENDING' and p_new_status in ('CONFIRMED', 'CANCELLED'))
+    or (v_current_status = 'CONFIRMED' and p_new_status in ('PROCESSING', 'CANCELLED'))
+    or (v_current_status = 'PROCESSING' and p_new_status in ('OUT_FOR_DELIVERY', 'CANCELLED'))
+    or (v_current_status = 'OUT_FOR_DELIVERY' and p_new_status = 'DELIVERED')
+  );
+  -- DELIVERED -> RETURNED deliberately absent: it restocked nothing and
+  -- double-subtracted profit when a return existed. Returns flow through
+  -- return_requests approval instead.
+
+  if not v_allowed then
+    raise exception 'Invalid status transition from % to %',
+      v_current_status, p_new_status;
+  end if;
+
+  update public.orders
+  set status = p_new_status,
+      updated_at = now(),
+      timeline = coalesce(timeline, '[]'::jsonb) ||
+        jsonb_build_array(
+          jsonb_build_object(
+            'label', 'STATUS_CHANGED',
+            'time', now()::text,
+            'note', v_current_status || ' → ' || p_new_status
+          )
+        )
+  where id = p_order_id;
+
+  if p_new_status = 'CANCELLED' then
+    for v_line in
+      select id, quantity
+      from public.order_items
+      where order_id = p_order_id
+    loop
+      v_note := v_note ||
+        public.restock_order_lines(
+          p_order_id,
+          v_line.id,
+          v_line.quantity,
+          'order cancelled'
+        ) || '; ';
+    end loop;
+
+    update public.orders
+    set timeline = coalesce(timeline, '[]'::jsonb) ||
+      jsonb_build_array(
+        jsonb_build_object(
+          'label', 'STOCK_RESTOCKED',
+          'time', now()::text,
+          'note', v_note
+        )
+      )
+    where id = p_order_id;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.transition_order_status(uuid, text, uuid) from public, anon;
+grant execute on function public.transition_order_status(uuid, text, uuid) to authenticated, service_role;
