@@ -39,6 +39,7 @@
           "imageWidth": 88
         }
       ],
+      "expo-secure-store",
       "expo-image",
       [
         "expo-notifications",
