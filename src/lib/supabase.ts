@@ -71,7 +71,7 @@ const secureSessionStorage = {
       // One-time migration for users upgrading from the previous AsyncStorage session store.
       const legacy = await AsyncStorage.getItem(key)
       if (legacy === null) return null
-      await this.setItem(key, legacy)
+      await secureSessionStorage.setItem(key, legacy)
       await AsyncStorage.removeItem(key)
       return legacy
     }
