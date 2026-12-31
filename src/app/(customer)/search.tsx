@@ -149,7 +149,6 @@ export default function CustomerSearchScreen() {
           </View>
         }
 
-        {/* Error and empty states render inside the list body. */}
         ListEmptyComponent={
           loading ? (
             <LoadingState label="Searching" />
